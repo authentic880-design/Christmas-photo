@@ -1,0 +1,2970 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>耶誕塗鴉互動相框 | Wenao 文澳國小</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Fredoka (可愛圓潤英文字體) + Noto Sans TC -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet" />
+    <style>
+        :root {
+            --bg-dark: #0b1222;
+            --card-dark: #131e36;
+        }
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+        body {
+            font-family: 'Fredoka', 'Noto Sans TC', sans-serif;
+            background: radial-gradient(circle at top, #172546 0%, #0b1222 65%, #060a14 100%);
+            color: #f8fafc;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+        /* 互動舞台容器：依載具模式切換寬高比 */
+        #stageWrapper {
+            position: relative;
+            width: 100%;
+            margin: 0 auto;
+            border-radius: 1.25rem;
+            overflow: hidden;
+            background: #0f172a;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55), 0 0 0 2px rgba(250, 204, 21, 0.25);
+            transition: max-width 0.3s ease, aspect-ratio 0.3s ease;
+            touch-action: none;
+        }
+        #stageWrapper.mode-desktop {
+            max-width: 1040px;
+            aspect-ratio: 16 / 10;
+        }
+        #stageWrapper.mode-tablet {
+            max-width: 780px;
+            aspect-ratio: 4 / 3;
+        }
+        #stageWrapper.mode-mobile {
+            max-width: 440px;
+            aspect-ratio: 3 / 4;
+        }
+        #boothCanvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            cursor: grab;
+        }
+        #boothCanvas:active {
+            cursor: grabbing;
+        }
+        /* 按鈕微立體感 */
+        .festive-btn {
+            transition: transform 0.15s ease, box-shadow 0.15s ease, background-color 0.2s ease;
+            box-shadow: 0 4px 0 rgba(0, 0, 0, 0.3);
+        }
+        .festive-btn:active {
+            transform: translateY(2px);
+            box-shadow: 0 2px 0 rgba(0, 0, 0, 0.3);
+        }
+        /* 快門閃光動畫 */
+        @keyframes flashAnim {
+            0% { opacity: 0.92; }
+            100% { opacity: 0; }
+        }
+        .flash-active {
+            animation: flashAnim 0.45s ease-out forwards;
+        }
+        /* 倒數數字彈跳 */
+        @keyframes popCount {
+            0% { transform: scale(0.4); opacity: 0; }
+            55% { transform: scale(1.18); opacity: 1; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .count-pop {
+            animation: popCount 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        /* 自訂滑桿 */
+        input[type="range"] {
+            accent-color: #facc15;
+        }
+        /* 畫板網格底紋 */
+        .checker-bg {
+            background-color: #1e293b;
+            background-image:
+                linear-gradient(45deg, rgba(255, 255, 255, 0.05) 25%, transparent 25%),
+                linear-gradient(-45deg, rgba(255, 255, 255, 0.05) 25%, transparent 25%),
+                linear-gradient(45deg, transparent 75%, rgba(255, 255, 255, 0.05) 75%),
+                linear-gradient(-45deg, transparent 75%, rgba(255, 255, 255, 0.05) 75%);
+            background-size: 20px 20px;
+            background-position: 0 0, 0 10px, 10px -10px, -10px 0px;
+        }
+    </style>
+</head>
+<body class="py-3 px-2 sm:px-4 md:py-5">
+    <!-- 主容器 -->
+    <div class="max-w-5xl mx-auto flex flex-col gap-3 sm:gap-4">
+        <!-- 頂部標題列：標題 + 三種載具切換 + 狀態列 -->
+        <header class="flex flex-wrap items-center justify-between gap-2 sm:gap-3 px-1">
+            <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+                <div class="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-gradient-to-br from-rose-500 via-amber-400 to-emerald-500 p-0.5 shadow-lg flex-shrink-0">
+                    <div class="w-full h-full rounded-[14px] bg-slate-900 flex items-center justify-center text-2xl">🎄</div>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <h1 class="text-xl sm:text-2xl font-black tracking-wide text-white">耶誕塗鴉互動相框</h1>
+                    <span class="px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-amber-400 text-slate-950 shadow">5人團體 &amp; DIY</span>
+                </div>
+                <!-- 三種載具介面切換按鈕 -->
+                <div class="flex items-center gap-1 bg-slate-900/80 border border-slate-700/80 p-1 rounded-xl">
+                    <button type="button" data-device="desktop" class="device-btn px-2.5 py-1 rounded-lg text-xs font-bold transition bg-amber-400 text-slate-950 shadow">💻 電腦</button>
+                    <button type="button" data-device="tablet" class="device-btn px-2.5 py-1 rounded-lg text-xs font-bold transition text-slate-300 hover:bg-slate-800">📱 平板</button>
+                    <button type="button" data-device="mobile" class="device-btn px-2.5 py-1 rounded-lg text-xs font-bold transition text-slate-300 hover:bg-slate-800">📲 手機</button>
+                </div>
+            </div>
+
+            <!-- 右側即時狀態燈 -->
+            <div id="statusPill" class="flex items-center gap-2 px-3 py-1.5 rounded-full bg-slate-900/85 border border-slate-700/80 text-xs sm:text-sm font-bold text-slate-200">
+                <span id="statusDot" class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                <span id="statusText">模擬互動中：拖曳或點擊角色聽英文發音</span>
+            </div>
+        </header>
+
+        <!-- 互動相框主舞台 -->
+        <main class="w-full">
+            <div id="stageWrapper" class="mode-desktop">
+                <!-- 隱藏的攝影機串流 -->
+                <video id="webcamVideo" playsinline autoplay muted class="hidden"></video>
+                <!-- 主渲染畫布 -->
+                <canvas id="boothCanvas"></canvas>
+
+                <!-- 浮動操作提示（可自動顯示於非遮擋區） -->
+                <div id="toastBox" class="pointer-events-none absolute top-14 left-1/2 -translate-x-1/2 z-30 opacity-0 transition-opacity duration-300">
+                    <div id="toastMsg" class="px-4 py-2 rounded-full bg-slate-950/90 border border-amber-400/70 text-amber-200 text-xs sm:text-sm font-bold shadow-xl whitespace-nowrap"></div>
+                </div>
+
+                <!-- 3 秒倒數疊層 -->
+                <div id="countdownOverlay" class="hidden pointer-events-none absolute inset-0 z-30 flex items-center justify-center bg-slate-950/30">
+                    <div id="countdownNum" class="text-8xl sm:text-9xl font-black text-amber-300 drop-shadow-[0_6px_20px_rgba(0,0,0,0.85)]">3</div>
+                </div>
+
+                <!-- 快門白光疊層 -->
+                <div id="flashOverlay" class="pointer-events-none absolute inset-0 z-40 bg-white opacity-0"></div>
+            </div>
+        </main>
+
+        <!-- 下方主控制面板 -->
+        <section class="relative bg-slate-900/85 backdrop-blur-md border border-slate-700/70 rounded-3xl p-3 sm:p-4 shadow-2xl flex flex-col gap-3.5">
+            <!-- 第一排：核心操作按鈕 -->
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex flex-wrap items-center gap-2">
+                    <button id="btnCamera" type="button" class="festive-btn px-4 py-2.5 rounded-2xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-sm flex items-center gap-1.5">
+                        <span>📷</span><span id="btnCameraLabel">開啟鏡頭互動</span>
+                    </button>
+                    <button id="btnDemo" type="button" class="festive-btn px-3.5 py-2.5 rounded-2xl bg-slate-700 hover:bg-slate-600 text-white font-bold text-sm flex items-center gap-1.5">
+                        <span>🎭</span><span>模擬體驗</span>
+                    </button>
+                    <button id="btnRotateRoles" type="button" class="festive-btn px-3.5 py-2.5 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-sm flex items-center gap-1.5">
+                        <span>🔄</span><span>輪換角色</span>
+                    </button>
+                    <button id="btnStyleMode" type="button" class="festive-btn px-3.5 py-2.5 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm flex items-center gap-1.5">
+                        <span>✨</span><span id="btnStyleLabel">模式：露臉塗鴉</span>
+                    </button>
+                    <button id="btnOpenDraw" type="button" class="festive-btn px-3.5 py-2.5 rounded-2xl bg-fuchsia-600 hover:bg-fuchsia-500 text-white font-bold text-sm flex items-center gap-1.5">
+                        <span>🎨</span><span>手繪我的角色</span>
+                    </button>
+                </div>
+
+                <button id="btnSnap" type="button" class="festive-btn px-5 py-2.5 rounded-2xl bg-gradient-to-r from-amber-400 to-orange-500 hover:from-amber-300 hover:to-orange-400 text-slate-950 font-black text-sm flex items-center gap-1.5">
+                    <span>📸</span><span>3秒倒數拍照</span>
+                </button>
+            </div>
+
+            <!-- 第二排：團體人數、背景模糊、飄雪、語音音效、服裝大小 -->
+            <div class="flex flex-wrap items-center justify-between gap-2.5 pt-2 border-t border-slate-800/90 text-xs sm:text-sm">
+                <div class="flex flex-wrap items-center gap-2">
+                    <span class="text-slate-400 font-bold">👥 拍攝人數：</span>
+                    <div class="flex items-center gap-1">
+                        <button type="button" data-count="1" class="group-btn px-2.5 py-1 rounded-full font-bold bg-slate-800 text-slate-300 hover:bg-slate-700">1人</button>
+                        <button type="button" data-count="2" class="group-btn px-2.5 py-1 rounded-full font-bold bg-slate-800 text-slate-300 hover:bg-slate-700">2人</button>
+                        <button type="button" data-count="3" class="group-btn px-2.5 py-1 rounded-full font-bold bg-slate-800 text-slate-300 hover:bg-slate-700">3人</button>
+                        <button type="button" data-count="4" class="group-btn px-2.5 py-1 rounded-full font-bold bg-slate-800 text-slate-300 hover:bg-slate-700">4人</button>
+                        <button type="button" data-count="5" class="group-btn px-2.5 py-1 rounded-full font-bold bg-amber-400 text-slate-950">5人</button>
+                    </div>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2">
+                    <button id="btnBgBlur" type="button" class="px-3 py-1.5 rounded-xl bg-sky-600/90 hover:bg-sky-500 text-white font-bold text-xs flex items-center gap-1">
+                        <span>🌫️</span><span id="btnBgBlurLabel">背景模糊：開啟</span>
+                    </button>
+                    <button id="btnSnow" type="button" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-sky-200 font-bold text-xs flex items-center gap-1 border border-slate-700">
+                        <span>❄️</span><span id="btnSnowLabel">飄雪：開啟</span>
+                    </button>
+                    <button id="btnSound" type="button" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-200 font-bold text-xs flex items-center gap-1 border border-slate-700">
+                        <span>🔊</span><span id="btnSoundLabel">語音音效：開啟</span>
+                    </button>
+                    <label class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-800/80 border border-slate-700 text-xs font-bold text-slate-300">
+                        <span>服裝大小</span>
+                        <input id="scaleSlider" type="range" min="0.75" max="1.35" step="0.05" value="1.0" class="w-20 sm:w-24 cursor-pointer" />
+                    </label>
+                </div>
+            </div>
+
+            <!-- 第三排：1~5 號位英文角色扮演選擇列（點擊即發音） -->
+            <div class="pt-2 border-t border-slate-800/90">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-xs font-bold text-amber-300">🎭 Choose Roles &amp; Tap to Hear English Pronunciation (點擊角色聽英文發音)</span>
+                </div>
+                <div id="roleCardsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2"></div>
+            </div>
+
+            <!-- 第四排：5 首經典聖誕歌曲音樂盒 + 手動上傳自訂音檔 -->
+            <div class="pt-2.5 border-t border-slate-800/90 flex flex-col gap-2.5">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex flex-wrap items-center gap-1.5">
+                        <span class="text-xs font-bold text-emerald-300 mr-1">🎵 聖誕歌曲音樂盒：</span>
+                        <button type="button" data-song="jingle" class="song-btn px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-bold transition">🔔 Jingle Bells</button>
+                        <button type="button" data-song="wish" class="song-btn px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-bold transition">🎄 We Wish You</button>
+                        <button type="button" data-song="silent" class="song-btn px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-bold transition">🌟 Silent Night</button>
+                        <button type="button" data-song="deck" class="song-btn px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-bold transition">🎶 Deck the Halls</button>
+                        <button type="button" data-song="joy" class="song-btn px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-bold transition">✨ Joy to the World</button>
+                    </div>
+                    <button id="btnMusicToggle" type="button" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition">
+                        ▶️ 播放音樂盒
+                    </button>
+                </div>
+
+                <!-- 手動上傳自訂音樂區 -->
+                <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-950/60 border border-slate-800 rounded-2xl px-3 py-2">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span class="text-xs font-bold text-amber-300">🎧 自訂音樂區：</span>
+                        <label for="customAudioInput" class="cursor-pointer px-3 py-1 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-extrabold transition">
+                            📁 上傳音檔 (MP3/WAV)
+                        </label>
+                        <input id="customAudioInput" type="file" accept="audio/*" class="hidden" />
+                        <span id="customAudioName" class="text-xs text-slate-400 font-medium truncate max-w-[180px] sm:max-w-[260px]">尚未選擇音檔</span>
+                    </div>
+                    <button id="btnCustomAudioToggle" type="button" disabled class="px-3 py-1 rounded-xl bg-slate-700 text-slate-400 text-xs font-bold transition disabled:opacity-50">
+                        ▶️ 播放自訂音樂
+                    </button>
+                </div>
+            </div>
+
+            <!-- 首頁右下角創作者署名 -->
+            <div class="flex justify-end pt-1">
+                <span class="text-xs sm:text-sm font-extrabold tracking-wide text-amber-200/95 bg-slate-950/75 border border-amber-400/40 px-3 py-1 rounded-full shadow">
+                    @Iris Creator
+                </span>
+            </div>
+        </section>
+    </div>
+
+    <!-- 隱藏的自訂音檔播放器 -->
+    <audio id="customAudioPlayer" loop></audio>
+
+    <!-- 拍照結果預覽視窗 Modal（全載具通用下載與儲存相簿） -->
+    <div id="photoModal" class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+        <div class="bg-slate-900 border-2 border-amber-400/70 rounded-3xl max-w-3xl w-full p-4 sm:p-5 shadow-2xl flex flex-col gap-3 my-auto">
+            <div class="flex items-center justify-between gap-2">
+                <div class="flex flex-wrap items-baseline gap-2">
+                    <h2 class="text-lg sm:text-xl font-black text-amber-300">🎄 Merry Christmas 團體紀念照！</h2>
+                    <span class="text-xs sm:text-sm font-bold text-slate-300">(攝影師：文澳國小老師)</span>
+                </div>
+                <button id="btnClosePhoto" type="button" class="w-9 h-9 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-lg flex items-center justify-center">✕</button>
+            </div>
+            <div class="rounded-2xl overflow-hidden border border-slate-700 bg-slate-950 flex items-center justify-center max-h-[60vh]">
+                <img id="capturedImg" alt="耶誕團體紀念照" class="max-w-full max-h-[60vh] object-contain select-auto" style="-webkit-touch-callout: default;" />
+            </div>
+            <p class="text-center text-xs text-amber-200/90 font-bold">
+                💡 拍照後已嘗試自動下載 JPG；手機／平板也可點選「存到相簿／分享」或直接「長按上方照片」儲存！
+            </p>
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <button id="btnRetake" type="button" class="festive-btn px-4 py-2 rounded-2xl bg-slate-700 hover:bg-slate-600 text-white font-bold text-sm">🔄 重新拍攝</button>
+                <div class="flex flex-wrap items-center justify-end gap-2">
+                    <button id="btnSharePhoto" type="button" class="festive-btn px-4 py-2 rounded-2xl bg-gradient-to-r from-sky-500 to-indigo-500 hover:from-sky-400 hover:to-indigo-400 text-white font-black text-sm inline-flex items-center gap-1.5">
+                        <span>📲</span><span>存到相簿 / 分享</span>
+                    </button>
+                    <button id="btnDownloadJpg" type="button" class="festive-btn px-4 py-2 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-white font-black text-sm inline-flex items-center gap-1.5">
+                        <span>💾</span><span>下載 JPG (通用)</span>
+                    </button>
+                    <button id="btnDownloadPng" type="button" class="festive-btn px-3.5 py-2 rounded-2xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 font-bold text-sm inline-flex items-center gap-1.5">
+                        <span>🖼️</span><span>下載 PNG</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 🎨 自由手繪角色工作室 Modal -->
+    <div id="drawModal" class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4 overflow-y-auto">
+        <div class="bg-slate-900 border-2 border-fuchsia-400/70 rounded-3xl max-w-3xl w-full p-4 sm:p-5 shadow-2xl flex flex-col gap-3 my-auto">
+            <div class="flex items-center justify-between gap-2">
+                <h2 class="text-lg sm:text-xl font-black text-fuchsia-300">🎨 DIY 自由手繪角色工作室</h2>
+                <button id="btnCloseDraw" type="button" class="w-9 h-9 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-lg">✕</button>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-start">
+                <!-- 左側：手繪畫布 -->
+                <div class="md:col-span-7 flex flex-col items-center gap-2">
+                    <div class="relative w-full max-w-[360px] aspect-square rounded-2xl overflow-hidden border-2 border-slate-700 checker-bg shadow-inner">
+                        <canvas id="drawCanvas" width="400" height="400" class="w-full h-full touch-none cursor-crosshair block"></canvas>
+                        <!-- 臉部對齊虛線參考（僅作輔助不畫進作品） -->
+                        <svg id="drawFaceGuide" viewBox="0 0 400 400" class="pointer-events-none absolute inset-0 w-full h-full">
+                            <ellipse cx="200" cy="185" rx="68" ry="82" fill="rgba(56, 189, 248, 0.12)" stroke="#38bdf8" stroke-width="2.5" stroke-dasharray="7 6" />
+                            <text x="200" y="182" text-anchor="middle" fill="#7dd3fc" font-size="14" font-weight="700">😊 臉部對齊區</text>
+                            <text x="200" y="202" text-anchor="middle" fill="#bae6fd" font-size="11">請畫在虛線外圍喔</text>
+                        </svg>
+                    </div>
+                    <div class="flex flex-wrap items-center justify-center gap-3 text-xs text-slate-300">
+                        <label class="flex items-center gap-1.5 cursor-pointer">
+                            <input id="chkShowGuide" type="checkbox" checked class="accent-sky-400" />
+                            <span>顯示臉部參考線</span>
+                        </label>
+                        <label class="flex items-center gap-1.5 cursor-pointer">
+                            <input id="chkKeepFaceClear" type="checkbox" checked class="accent-emerald-400" />
+                            <span>保留露臉區（不遮五官）</span>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- 右側：工具列 -->
+                <div class="md:col-span-5 flex flex-col gap-3 text-xs">
+                    <!-- 選擇套用角色位 -->
+                    <div class="bg-slate-800/70 rounded-2xl p-2.5 border border-slate-700/70">
+                        <div class="font-bold text-slate-300 mb-1.5">1. 選擇要繪製的主角位置：</div>
+                        <div id="drawSlotSelector" class="flex flex-wrap gap-1.5"></div>
+                    </div>
+
+                    <!-- 自訂英文名稱與發音 -->
+                    <div class="bg-slate-800/70 rounded-2xl p-2.5 border border-slate-700/70">
+                        <div class="font-bold text-slate-300 mb-1.5">2. 英文名稱（套用後點擊會發音）：</div>
+                        <div class="flex gap-1.5">
+                            <input id="customRoleNameInput" type="text" maxlength="24" value="Christmas Tree" class="flex-1 px-2.5 py-1.5 rounded-xl bg-slate-950 border border-slate-700 text-white font-bold focus:outline-none focus:border-fuchsia-400" />
+                            <button id="btnTestCustomSpeak" type="button" class="px-2.5 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-bold">🔊</button>
+                        </div>
+                    </div>
+
+                    <!-- 5 款英文基本樣態底圖 -->
+                    <div class="bg-slate-800/70 rounded-2xl p-2.5 border border-slate-700/70">
+                        <div class="font-bold text-amber-300 mb-1.5">✨ 套用英文基本樣態底圖（再自由彩繪）</div>
+                        <div class="grid grid-cols-2 gap-1.5">
+                            <button type="button" data-tpl="tree" class="tpl-btn px-2 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-700 border border-slate-600 text-white font-bold text-left">🎄 Christmas Tree</button>
+                            <button type="button" data-tpl="santa" class="tpl-btn px-2 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-700 border border-slate-600 text-white font-bold text-left">🎅 Santa</button>
+                            <button type="button" data-tpl="snowman" class="tpl-btn px-2 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-700 border border-slate-600 text-white font-bold text-left">☃️ Snowman</button>
+                            <button type="button" data-tpl="reindeer" class="tpl-btn px-2 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-700 border border-slate-600 text-white font-bold text-left">🦌 Reindeer</button>
+                            <button type="button" data-tpl="gift" class="tpl-btn col-span-2 px-2 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-700 border border-slate-600 text-white font-bold text-center">🎁 Gift</button>
+                        </div>
+                    </div>
+
+                    <!-- 畫筆顏色與粗細 -->
+                    <div class="bg-slate-800/70 rounded-2xl p-2.5 border border-slate-700/70 flex flex-col gap-2">
+                        <div class="font-bold text-slate-300">🖌️ 畫筆顏色與工具：</div>
+                        <div id="colorPalette" class="flex flex-wrap gap-1.5"></div>
+                        <div class="flex items-center justify-between gap-2 pt-1">
+                            <label class="flex items-center gap-1.5 text-slate-300 font-bold">
+                                <span>粗細</span>
+                                <input id="brushSizeSlider" type="range" min="3" max="26" value="10" class="w-24" />
+                            </label>
+                            <div class="flex gap-1">
+                                <button id="btnEraser" type="button" class="px-2 py-1 rounded-lg bg-slate-700 hover:bg-slate-600 text-white font-bold">🧽 橡皮擦</button>
+                                <button id="btnUndoDraw" type="button" class="px-2 py-1 rounded-lg bg-slate-700 hover:bg-slate-600 text-white font-bold">↩️ 復原</button>
+                                <button id="btnClearDraw" type="button" class="px-2 py-1 rounded-lg bg-rose-700 hover:bg-rose-600 text-white font-bold">🗑️ 清空</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <button id="btnApplyDraw" type="button" class="festive-btn w-full py-2.5 rounded-2xl bg-gradient-to-r from-fuchsia-500 to-pink-500 hover:from-fuchsia-400 hover:to-pink-400 text-white font-black text-sm">
+                        ✨ 套用到互動相框！
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // =========================================================================
+        // 0. 過濾 TensorFlow Lite / MediaPipe WASM 的 INFO 提示，避免誤報錯誤
+        // =========================================================================
+        (function () {
+            const origError = console.error.bind(console);
+            console.error = function (...args) {
+                const msg = args.map(String).join(' ');
+                if (msg.includes('INFO:') && (msg.includes('TensorFlow Lite') || msg.includes('XNNPACK'))) {
+                    console.info(...args);
+                    return;
+                }
+                origError(...args);
+            };
+        })();
+
+        document.addEventListener('DOMContentLoaded', () => {
+            // =====================================================================
+            // 1. DOM 元件參照
+            // =====================================================================
+            const stageWrapper = document.getElementById('stageWrapper');
+            const canvas = document.getElementById('boothCanvas');
+            const ctx = canvas.getContext('2d');
+            const video = document.getElementById('webcamVideo');
+
+            const statusDot = document.getElementById('statusDot');
+            const statusText = document.getElementById('statusText');
+            const toastBox = document.getElementById('toastBox');
+            const toastMsg = document.getElementById('toastMsg');
+            const countdownOverlay = document.getElementById('countdownOverlay');
+            const countdownNum = document.getElementById('countdownNum');
+            const flashOverlay = document.getElementById('flashOverlay');
+
+            const btnCamera = document.getElementById('btnCamera');
+            const btnCameraLabel = document.getElementById('btnCameraLabel');
+            const btnDemo = document.getElementById('btnDemo');
+            const btnRotateRoles = document.getElementById('btnRotateRoles');
+            const btnStyleMode = document.getElementById('btnStyleMode');
+            const btnStyleLabel = document.getElementById('btnStyleLabel');
+            const btnOpenDraw = document.getElementById('btnOpenDraw');
+            const btnSnap = document.getElementById('btnSnap');
+
+            const btnBgBlur = document.getElementById('btnBgBlur');
+            const btnBgBlurLabel = document.getElementById('btnBgBlurLabel');
+            const btnSnow = document.getElementById('btnSnow');
+            const btnSnowLabel = document.getElementById('btnSnowLabel');
+            const btnSound = document.getElementById('btnSound');
+            const btnSoundLabel = document.getElementById('btnSoundLabel');
+            const scaleSlider = document.getElementById('scaleSlider');
+
+            const deviceButtons = Array.from(document.querySelectorAll('.device-btn'));
+            const groupButtons = Array.from(document.querySelectorAll('.group-btn'));
+            const roleCardsGrid = document.getElementById('roleCardsGrid');
+
+            // 音樂盒與自訂音檔元件
+            const songButtons = Array.from(document.querySelectorAll('.song-btn'));
+            const btnMusicToggle = document.getElementById('btnMusicToggle');
+            const customAudioInput = document.getElementById('customAudioInput');
+            const customAudioName = document.getElementById('customAudioName');
+            const btnCustomAudioToggle = document.getElementById('btnCustomAudioToggle');
+            const customAudioPlayer = document.getElementById('customAudioPlayer');
+
+            // 拍照結果 Modal
+            const photoModal = document.getElementById('photoModal');
+            const capturedImg = document.getElementById('capturedImg');
+            const btnClosePhoto = document.getElementById('btnClosePhoto');
+            const btnRetake = document.getElementById('btnRetake');
+            const btnSharePhoto = document.getElementById('btnSharePhoto');
+            const btnDownloadJpg = document.getElementById('btnDownloadJpg');
+            const btnDownloadPng = document.getElementById('btnDownloadPng');
+
+            // 手繪畫板 Modal
+            const drawModal = document.getElementById('drawModal');
+            const btnCloseDraw = document.getElementById('btnCloseDraw');
+            const drawCanvas = document.getElementById('drawCanvas');
+            const drawCtx = drawCanvas.getContext('2d');
+            const drawFaceGuide = document.getElementById('drawFaceGuide');
+            const chkShowGuide = document.getElementById('chkShowGuide');
+            const chkKeepFaceClear = document.getElementById('chkKeepFaceClear');
+            const drawSlotSelector = document.getElementById('drawSlotSelector');
+            const customRoleNameInput = document.getElementById('customRoleNameInput');
+            const btnTestCustomSpeak = document.getElementById('btnTestCustomSpeak');
+            const colorPalette = document.getElementById('colorPalette');
+            const brushSizeSlider = document.getElementById('brushSizeSlider');
+            const btnEraser = document.getElementById('btnEraser');
+            const btnUndoDraw = document.getElementById('btnUndoDraw');
+            const btnClearDraw = document.getElementById('btnClearDraw');
+            const btnApplyDraw = document.getElementById('btnApplyDraw');
+            const tplButtons = Array.from(document.querySelectorAll('.tpl-btn'));
+
+            // =====================================================================
+            // 2. 角色定義、團體站位（桌面／手機直式）與核心狀態
+            // =====================================================================
+            const ROLES = {
+                santa: { key: 'santa', name: 'Santa Claus', short: 'Santa', emoji: '🎅', color: '#dc2626', shout: 'HO HO!' },
+                tree: { key: 'tree', name: 'Christmas Tree', short: 'Tree', emoji: '🎄', color: '#16a34a', shout: 'MERRY!' },
+                reindeer: { key: 'reindeer', name: 'Reindeer', short: 'Reindeer', emoji: '🦌', color: '#b45309', shout: 'JINGLE!' },
+                snowman: { key: 'snowman', name: 'Snowman', short: 'Snowman', emoji: '☃️', color: '#0284c7', shout: 'BRRR!' },
+                gift: { key: 'gift', name: 'Gift', short: 'Gift', emoji: '🎁', color: '#db2777', shout: 'SURPRISE!' }
+            };
+            const ROLE_KEYS = ['santa', 'tree', 'reindeer', 'snowman', 'gift'];
+
+            // 電腦 / 平板橫式團體站位
+            const GROUP_LAYOUTS = {
+                1: [{ x: 0.50, y: 0.50, size: 0.34 }],
+                2: [{ x: 0.30, y: 0.54, size: 0.28 }, { x: 0.70, y: 0.54, size: 0.28 }],
+                3: [{ x: 0.22, y: 0.55, size: 0.25 }, { x: 0.50, y: 0.50, size: 0.26 }, { x: 0.78, y: 0.55, size: 0.25 }],
+                4: [{ x: 0.16, y: 0.55, size: 0.22 }, { x: 0.39, y: 0.50, size: 0.23 }, { x: 0.61, y: 0.50, size: 0.23 }, { x: 0.84, y: 0.55, size: 0.22 }],
+                5: [{ x: 0.13, y: 0.55, size: 0.20 }, { x: 0.31, y: 0.50, size: 0.21 }, { x: 0.50, y: 0.48, size: 0.22 }, { x: 0.69, y: 0.50, size: 0.21 }, { x: 0.87, y: 0.55, size: 0.20 }]
+            };
+
+            // 手機直式 (3:4) 雙排錯落團體站位
+            const MOBILE_GROUP_LAYOUTS = {
+                1: [{ x: 0.50, y: 0.50, size: 0.35 }],
+                2: [{ x: 0.29, y: 0.52, size: 0.27 }, { x: 0.71, y: 0.52, size: 0.27 }],
+                3: [{ x: 0.50, y: 0.38, size: 0.25 }, { x: 0.27, y: 0.65, size: 0.24 }, { x: 0.73, y: 0.65, size: 0.24 }],
+                4: [{ x: 0.28, y: 0.38, size: 0.22 }, { x: 0.72, y: 0.38, size: 0.22 }, { x: 0.28, y: 0.66, size: 0.22 }, { x: 0.72, y: 0.66, size: 0.22 }],
+                5: [{ x: 0.29, y: 0.37, size: 0.20 }, { x: 0.71, y: 0.37, size: 0.20 }, { x: 0.20, y: 0.66, size: 0.19 }, { x: 0.50, y: 0.64, size: 0.20 }, { x: 0.80, y: 0.66, size: 0.19 }]
+            };
+
+            const state = {
+                width: 960,
+                height: 600,
+                deviceMode: 'desktop', // 'desktop' | 'tablet' | 'mobile'
+                mode: 'demo',          // 'demo' | 'camera'
+                styleMode: 'faceIn',   // 'faceIn' | 'doodle' | 'draw'
+                groupCount: 5,
+                bgBlurEnabled: true,
+                snowEnabled: true,
+                soundEnabled: true,
+                costumeScale: 1.0,
+                roles: ['santa', 'tree', 'reindeer', 'snowman', 'gift'],
+                isCountingDown: false,
+                draggingId: null,
+                dragOffset: { x: 0, y: 0 },
+                lastTime: performance.now(),
+                boilFrame: 0
+            };
+
+            // 5 位主角的追蹤與物理狀態
+            const slots = Array.from({ length: 5 }, (_, i) => ({
+                id: i,
+                active: true,
+                x: 0.13 + i * 0.185,
+                y: 0.52,
+                targetX: 0.13 + i * 0.185,
+                targetY: 0.52,
+                size: 0.21,
+                targetSize: 0.21,
+                roll: 0,
+                targetRoll: 0,
+                mouthOpen: 0,
+                blink: 0,
+                springAngle: 0,
+                springVel: 0,
+                shoutTimer: 0,
+                lastMouthTrigger: 0,
+                customImg: null,
+                customName: `My Character ${i + 1}`,
+                keepFaceClear: true
+            }));
+
+            // 慢速柔和飄雪粒子
+            const snowflakes = Array.from({ length: 65 }, () => ({
+                x: Math.random(),
+                y: Math.random(),
+                r: 1.6 + Math.random() * 2.8,
+                speedY: 0.014 + Math.random() * 0.022, // 慢速柔和飄落
+                drift: (Math.random() - 0.5) * 0.012,
+                phase: Math.random() * Math.PI * 2
+            }));
+            const sparkles = [];
+
+            // =====================================================================
+            // 3. 提示訊息、載具比例切換、團體人數與角色卡片 UI
+            // =====================================================================
+            let toastTimer = null;
+            function showToast(msg, duration = 2600) {
+                toastMsg.textContent = msg;
+                toastBox.style.opacity = '1';
+                if (toastTimer) clearTimeout(toastTimer);
+                toastTimer = setTimeout(() => {
+                    toastBox.style.opacity = '0';
+                }, duration);
+            }
+
+            function getActiveLayout() {
+                if (state.deviceMode === 'mobile') {
+                    return MOBILE_GROUP_LAYOUTS[state.groupCount] || MOBILE_GROUP_LAYOUTS[5];
+                }
+                return GROUP_LAYOUTS[state.groupCount] || GROUP_LAYOUTS[5];
+            }
+
+            function syncDemoPositions() {
+                const layout = getActiveLayout();
+                for (let i = 0; i < 5; i++) {
+                    const s = slots[i];
+                    if (i < state.groupCount) {
+                        s.active = true;
+                        s.targetX = layout[i].x;
+                        s.targetY = layout[i].y;
+                        s.targetSize = layout[i].size;
+                        if (state.mode === 'demo') {
+                            s.x = layout[i].x;
+                            s.y = layout[i].y;
+                            s.size = layout[i].size;
+                        }
+                    } else {
+                        s.active = false;
+                    }
+                }
+            }
+
+            function setDeviceMode(mode, restartCamIfNeeded = false) {
+                state.deviceMode = mode;
+                stageWrapper.classList.remove('mode-desktop', 'mode-tablet', 'mode-mobile');
+                stageWrapper.classList.add(`mode-${mode}`);
+                deviceButtons.forEach((b) => {
+                    const active = b.dataset.device === mode;
+                    b.className = active
+                        ? 'device-btn px-2.5 py-1 rounded-lg text-xs font-bold transition bg-amber-400 text-slate-950 shadow'
+                        : 'device-btn px-2.5 py-1 rounded-lg text-xs font-bold transition text-slate-300 hover:bg-slate-800';
+                });
+                syncDemoPositions();
+                setTimeout(resizeCanvas, 60);
+                if (restartCamIfNeeded && state.mode === 'camera') {
+                    startCamera();
+                }
+            }
+
+            function updateGroupCountUI() {
+                groupButtons.forEach((btn) => {
+                    const active = Number(btn.dataset.count) === state.groupCount;
+                    btn.className = active
+                        ? 'group-btn px-2.5 py-1 rounded-full font-bold bg-amber-400 text-slate-950'
+                        : 'group-btn px-2.5 py-1 rounded-full font-bold bg-slate-800 text-slate-300 hover:bg-slate-700';
+                });
+                syncDemoPositions();
+                renderRoleCards();
+            }
+
+            function updateStyleModeUI() {
+                const labels = {
+                    faceIn: '模式：露臉塗鴉',
+                    doodle: '模式：全手繪角色',
+                    draw: '模式：DIY 自由手繪'
+                };
+                btnStyleLabel.textContent = labels[state.styleMode] || labels.faceIn;
+            }
+
+            function getRoleForSlot(idx) {
+                return state.roles[idx] || ROLE_KEYS[idx % ROLE_KEYS.length];
+            }
+
+            function renderRoleCards() {
+                roleCardsGrid.innerHTML = '';
+                for (let i = 0; i < state.groupCount; i++) {
+                    const currentKey = getRoleForSlot(i);
+                    const roleInfo = ROLES[currentKey] || ROLES.santa;
+                    const card = document.createElement('div');
+                    card.className = 'bg-slate-950/75 border border-slate-700/80 rounded-2xl p-2 flex flex-col gap-1.5';
+
+                    // 頂部：編號 + 可點擊發音的英文名稱
+                    const header = document.createElement('div');
+                    header.className = 'flex items-center justify-between gap-1';
+                    const titleBtn = document.createElement('button');
+                    titleBtn.type = 'button';
+                    titleBtn.className = 'flex items-center gap-1 text-xs font-extrabold text-amber-200 hover:text-amber-100 truncate';
+                    titleBtn.innerHTML = `<span class="px-1.5 py-0.5 rounded-md bg-slate-800 text-slate-300">#${i + 1}</span><span>${roleInfo.emoji} ${roleInfo.name}</span>`;
+                    titleBtn.addEventListener('click', () => {
+                        speakEnglish(state.styleMode === 'draw' ? slots[i].customName : roleInfo.name);
+                        playFestiveChime(currentKey);
+                        slots[i].shoutTimer = 1.4;
+                    });
+
+                    const speakBtn = document.createElement('button');
+                    speakBtn.type = 'button';
+                    speakBtn.className = 'px-1.5 py-0.5 rounded-lg bg-sky-600/80 hover:bg-sky-500 text-white text-[11px] font-bold flex-shrink-0';
+                    speakBtn.textContent = '🔊';
+                    speakBtn.title = `Hear "${roleInfo.name}"`;
+                    speakBtn.addEventListener('click', () => {
+                        speakEnglish(state.styleMode === 'draw' ? slots[i].customName : roleInfo.name);
+                    });
+
+                    header.appendChild(titleBtn);
+                    header.appendChild(speakBtn);
+                    card.appendChild(header);
+
+                    // 下方：5 個英文角色快速切換按鈕
+                    const btnRow = document.createElement('div');
+                    btnRow.className = 'grid grid-cols-5 gap-1';
+                    ROLE_KEYS.forEach((rk) => {
+                        const r = ROLES[rk];
+                        const b = document.createElement('button');
+                        b.type = 'button';
+                        const isSel = rk === currentKey;
+                        b.className = isSel
+                            ? 'py-1 rounded-lg bg-amber-400 text-slate-950 text-sm font-black shadow transition'
+                            : 'py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-sm transition';
+                        b.textContent = r.emoji;
+                        b.title = r.name;
+                        b.addEventListener('click', () => {
+                            state.roles[i] = rk;
+                            if (state.styleMode === 'draw') {
+                                state.styleMode = 'faceIn';
+                                updateStyleModeUI();
+                            }
+                            renderRoleCards();
+                            playFestiveChime(rk);
+                            speakEnglish(r.name);
+                            slots[i].shoutTimer = 1.5;
+                            spawnSparkles(slots[i].x * state.width, slots[i].y * state.height, 10, r.color);
+                        });
+                        btnRow.appendChild(b);
+                    });
+                    card.appendChild(btnRow);
+                    roleCardsGrid.appendChild(card);
+                }
+            }
+
+            // =====================================================================
+            // 4. 英文語音發音 (Web Speech API) 與 Web Audio 音效 / 5 首聖誕歌曲音樂盒
+            // =====================================================================
+            let audioCtx = null;
+            function getAudioCtx() {
+                if (!audioCtx) {
+                    const AC = window.AudioContext || window.webkitAudioContext;
+                    if (AC) audioCtx = new AC();
+                }
+                if (audioCtx && audioCtx.state === 'suspended') {
+                    audioCtx.resume().catch(() => {});
+                }
+                return audioCtx;
+            }
+
+            function speakEnglish(text) {
+                if (!state.soundEnabled || !text || !('speechSynthesis' in window)) return;
+                try {
+                    window.speechSynthesis.cancel();
+                    const utter = new SpeechSynthesisUtterance(text);
+                    utter.lang = 'en-US';
+                    utter.rate = 0.92;
+                    utter.pitch = 1.08;
+                    window.speechSynthesis.speak(utter);
+                } catch (e) {
+                    // 忽略部分瀏覽器語音限制
+                }
+            }
+
+            function playTone(freq, dur = 0.16, type = 'triangle', vol = 0.12, delay = 0) {
+                if (!state.soundEnabled) return;
+                const ac = getAudioCtx();
+                if (!ac) return;
+                const now = ac.currentTime + delay;
+                const osc = ac.createOscillator();
+                const gain = ac.createGain();
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, now);
+                gain.gain.setValueAtTime(0.001, now);
+                gain.gain.linearRampToValueAtTime(vol, now + 0.015);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+                osc.connect(gain);
+                gain.connect(ac.destination);
+                osc.start(now);
+                osc.stop(now + dur + 0.02);
+            }
+
+            function playFestiveChime(roleKey) {
+                const notes = {
+                    santa: [523.25, 659.25, 783.99],
+                    tree: [587.33, 739.99, 880.0],
+                    reindeer: [659.25, 783.99, 1046.5],
+                    snowman: [493.88, 659.25, 987.77],
+                    gift: [523.25, 698.46, 880.0, 1046.5]
+                }[roleKey] || [523.25, 659.25, 783.99];
+                notes.forEach((f, idx) => playTone(f, 0.22, 'triangle', 0.09, idx * 0.06));
+            }
+
+            function playShutterSound() {
+                playTone(900, 0.05, 'square', 0.08, 0);
+                playTone(1350, 0.08, 'triangle', 0.1, 0.05);
+            }
+
+            // 5 首經典聖誕歌曲簡譜（頻率 Hz, 拍數）
+            const NOTE = {
+                C4: 261.63, D4: 293.66, E4: 329.63, F4: 349.23, G4: 392.00, A4: 440.00, B4: 493.88,
+                C5: 523.25, D5: 587.33, E5: 659.25, F5: 698.46, G5: 783.99, A5: 880.00, R: 0
+            };
+            const SONGS = {
+                jingle: {
+                    name: 'Jingle Bells', tempo: 185,
+                    notes: [
+                        ['E5',1],['E5',1],['E5',2],['E5',1],['E5',1],['E5',2],
+                        ['E5',1],['G5',1],['C5',1.5],['D5',0.5],['E5',4],
+                        ['F5',1],['F5',1],['F5',1.5],['F5',0.5],['F5',1],['E5',1],['E5',1],['E5',1],
+                        ['E5',1],['D5',1],['D5',1],['E5',1],['D5',2],['G5',2]
+                    ]
+                },
+                wish: {
+                    name: 'We Wish You a Merry Christmas', tempo: 155,
+                    notes: [
+                        ['G4',1],['C5',1],['C5',0.5],['D5',0.5],['C5',0.5],['B4',0.5],['A4',1],['A4',1],
+                        ['A4',1],['D5',1],['D5',0.5],['E5',0.5],['D5',0.5],['C5',0.5],['B4',1],['G4',1],
+                        ['G4',1],['E5',1],['E5',0.5],['F5',0.5],['E5',0.5],['D5',0.5],['C5',1],['A4',1],
+                        ['G4',0.5],['G4',0.5],['A4',1],['D5',1],['B4',1],['C5',2]
+                    ]
+                },
+                silent: {
+                    name: 'Silent Night', tempo: 105,
+                    notes: [
+                        ['G4',1.5],['A4',0.5],['G4',1],['E4',3],
+                        ['G4',1.5],['A4',0.5],['G4',1],['E4',3],
+                        ['D5',2],['D5',1],['B4',3],['C5',2],['C5',1],['G4',3],
+                        ['A4',2],['A4',1],['C5',1.5],['B4',0.5],['A4',1],['G4',1.5],['A4',0.5],['G4',1],['E4',3]
+                    ]
+                },
+                deck: {
+                    name: 'Deck the Halls', tempo: 175,
+                    notes: [
+                        ['G5',1.5],['F5',0.5],['E5',1],['D5',1],['C5',1],['D5',1],['E5',1],['C5',1],
+                        ['D5',0.5],['E5',0.5],['F5',0.5],['D5',0.5],['E5',1.5],['D5',0.5],['C5',1],['B4',1],['C5',2]
+                    ]
+                },
+                joy: {
+                    name: 'Joy to the World', tempo: 165,
+                    notes: [
+                        ['C5',1.5],['B4',0.5],['A4',1],['G4',1.5],['F4',0.5],['E4',1],['D4',1],['C4',2],
+                        ['G4',1],['A4',2],['A4',1],['B4',2],['B4',1],['C5',3]
+                    ]
+                }
+            };
+
+            const musicState = {
+                currentSong: 'jingle',
+                isPlaying: false,
+                stepIdx: 0,
+                timer: null,
+                customUrl: null,
+                customPlaying: false
+            };
+
+            function updateMusicUI() {
+                songButtons.forEach((btn) => {
+                    const isCur = btn.dataset.song === musicState.currentSong;
+                    if (isCur && musicState.isPlaying) {
+                        btn.className = 'song-btn px-2.5 py-1.5 rounded-xl bg-amber-400 text-slate-950 border border-amber-300 text-xs font-black transition shadow';
+                    } else if (isCur) {
+                        btn.className = 'song-btn px-2.5 py-1.5 rounded-xl bg-slate-700 text-amber-200 border border-amber-400/50 text-xs font-bold transition';
+                    } else {
+                        btn.className = 'song-btn px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-bold transition';
+                    }
+                });
+                btnMusicToggle.textContent = musicState.isPlaying ? '⏹️ 停止音樂盒' : '▶️ 播放音樂盒';
+                btnMusicToggle.className = musicState.isPlaying
+                    ? 'px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold transition'
+                    : 'px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition';
+            }
+
+            function stopMusicBox() {
+                musicState.isPlaying = false;
+                if (musicState.timer) {
+                    clearTimeout(musicState.timer);
+                    musicState.timer = null;
+                }
+                updateMusicUI();
+            }
+
+            function scheduleNextMusicNote() {
+                if (!musicState.isPlaying) return;
+                const song = SONGS[musicState.currentSong] || SONGS.jingle;
+                const [noteKey, beats] = song.notes[musicState.stepIdx % song.notes.length];
+                const beatMs = (60 / song.tempo) * 1000;
+                const freq = NOTE[noteKey] || 0;
+                if (freq > 0) {
+                    playTone(freq, (beats * beatMs) / 1000 * 0.92, 'sine', 0.085, 0);
+                    playTone(freq * 2, (beats * beatMs) / 1000 * 0.5, 'triangle', 0.025, 0);
+                }
+                musicState.stepIdx = (musicState.stepIdx + 1) % song.notes.length;
+                musicState.timer = setTimeout(scheduleNextMusicNote, beats * beatMs);
+            }
+
+            function startMusicBox(songKey) {
+                stopCustomAudio();
+                if (songKey) musicState.currentSong = songKey;
+                stopMusicBox();
+                state.soundEnabled = true;
+                btnSoundLabel.textContent = '語音音效：開啟';
+                musicState.isPlaying = true;
+                musicState.stepIdx = 0;
+                updateMusicUI();
+                scheduleNextMusicNote();
+                const song = SONGS[musicState.currentSong];
+                if (song) showToast(`🎵 正在播放：${song.name}`);
+            }
+
+            function updateCustomAudioUI() {
+                if (!musicState.customUrl) {
+                    btnCustomAudioToggle.disabled = true;
+                    btnCustomAudioToggle.textContent = '▶️ 播放自訂音樂';
+                    btnCustomAudioToggle.className = 'px-3 py-1 rounded-xl bg-slate-700 text-slate-400 text-xs font-bold transition disabled:opacity-50';
+                    return;
+                }
+                btnCustomAudioToggle.disabled = false;
+                if (musicState.customPlaying) {
+                    btnCustomAudioToggle.textContent = '⏸️ 暫停自訂音樂';
+                    btnCustomAudioToggle.className = 'px-3 py-1 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold transition';
+                } else {
+                    btnCustomAudioToggle.textContent = '▶️ 播放自訂音樂';
+                    btnCustomAudioToggle.className = 'px-3 py-1 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition';
+                }
+            }
+
+            function stopCustomAudio() {
+                if (!customAudioPlayer.paused) customAudioPlayer.pause();
+                musicState.customPlaying = false;
+                updateCustomAudioUI();
+            }
+
+            // =====================================================================
+            // 5. MediaPipe FaceLandmarker 5 人即時 AI 臉部追蹤與鏡頭控制
+            // =====================================================================
+            let faceLandmarker = null;
+            let mediaStream = null;
+            let lastVideoTime = -1;
+
+            async function initFaceLandmarker() {
+                if (faceLandmarker) return faceLandmarker;
+                showToast('🤖 正在載入 AI 5 人臉部追蹤模組...', 4000);
+                const vision = await import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14');
+                const { FaceLandmarker, FilesetResolver } = vision;
+                const filesetResolver = await FilesetResolver.forVisionTasks(
+                    'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm'
+                );
+                const baseOpts = {
+                    baseOptions: {
+                        modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task',
+                        delegate: 'GPU'
+                    },
+                    outputFaceBlendshapes: true,
+                    runningMode: 'VIDEO',
+                    numFaces: 5
+                };
+                try {
+                    faceLandmarker = await FaceLandmarker.createFromOptions(filesetResolver, baseOpts);
+                } catch (gpuErr) {
+                    baseOpts.baseOptions.delegate = 'CPU';
+                    faceLandmarker = await FaceLandmarker.createFromOptions(filesetResolver, baseOpts);
+                }
+                return faceLandmarker;
+            }
+
+            async function startCamera() {
+                try {
+                    if (mediaStream) {
+                        mediaStream.getTracks().forEach((t) => t.stop());
+                        mediaStream = null;
+                    }
+                    const isPortrait = state.deviceMode === 'mobile';
+                    const constraints = {
+                        video: {
+                            facingMode: 'user',
+                            width: { ideal: isPortrait ? 720 : 1280 },
+                            height: { ideal: isPortrait ? 960 : 720 }
+                        },
+                        audio: false
+                    };
+                    mediaStream = await navigator.mediaDevices.getUserMedia(constraints);
+                    video.srcObject = mediaStream;
+                    await video.play();
+
+                    state.mode = 'camera';
+                    btnCameraLabel.textContent = '關閉鏡頭';
+                    statusDot.className = 'w-2.5 h-2.5 rounded-full bg-rose-500 animate-pulse';
+                    statusText.textContent = state.groupCount === 1
+                        ? '鏡頭互動中：AI 單人臉部追蹤已啟用'
+                        : `鏡頭互動中：AI 最多 ${state.groupCount} 人臉部追蹤已啟用`;
+
+                    await initFaceLandmarker();
+                    showToast(state.groupCount === 1
+                        ? '📷 鏡頭已開啟！站到鏡頭中央拍一張耶誕獨照吧！'
+                        : `📷 鏡頭已開啟！最多 ${state.groupCount} 人站到鏡頭前一起拍團體照！`);
+                } catch (err) {
+                    console.warn('Camera start error:', err);
+                    switchToDemo();
+                    showToast('⚠️ 無法開啟鏡頭（若在 Google Sites 內嵌請改用獨立網址開啟）', 4500);
+                }
+            }
+
+            function switchToDemo() {
+                if (mediaStream) {
+                    mediaStream.getTracks().forEach((t) => t.stop());
+                    mediaStream = null;
+                }
+                video.srcObject = null;
+                state.mode = 'demo';
+                btnCameraLabel.textContent = '開啟鏡頭互動';
+                statusDot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse';
+                statusText.textContent = '模擬互動中：拖曳或點擊角色聽英文發音';
+                syncDemoPositions();
+            }
+
+            function processCameraTracking() {
+                if (state.mode !== 'camera' || !faceLandmarker || video.readyState < 2) return;
+                if (video.currentTime === lastVideoTime) return;
+                lastVideoTime = video.currentTime;
+
+                let result = null;
+                try {
+                    result = faceLandmarker.detectForVideo(video, performance.now());
+                } catch (e) {
+                    return;
+                }
+                const faces = (result && result.faceLandmarks) ? result.faceLandmarks : [];
+                const blendshapes = (result && result.faceBlendshapes) ? result.faceBlendshapes : [];
+
+                if (faces.length === 0) {
+                    for (let i = 0; i < 5; i++) slots[i].active = false;
+                    return;
+                }
+
+                // 同步計算鏡頭等比例裁切與水平鏡像座標
+                const vw = video.videoWidth || 1280;
+                const vh = video.videoHeight || 720;
+                const vScale = Math.max(state.width / vw, state.height / vh);
+                const dw = vw * vScale;
+                const dh = vh * vScale;
+                const offsetX = (state.width - dw) / 2;
+                const offsetY = (state.height - dh) / 2;
+
+                const parsed = faces.slice(0, state.groupCount).map((lm, idx) => {
+                    const nose = lm[1];
+                    const topHead = lm[10];
+                    const chin = lm[152];
+                    const mx = (offsetX + (1 - nose.x) * dw) / state.width;
+                    const my = (offsetY + ((topHead.y + chin.y) * 0.5) * dh) / state.height;
+                    const faceH = Math.hypot((topHead.x - chin.x) * dw, (topHead.y - chin.y) * dh) / Math.min(state.width, state.height);
+
+                    // 使用額頭到下巴的垂直軸計算歪頭角度（永遠正向不顛倒）
+                    const vx = ((1 - chin.x) - (1 - topHead.x)) * dw;
+                    const vy = (chin.y - topHead.y) * dh;
+                    const roll = Math.atan2(vy, vx) - Math.PI / 2;
+
+                    let jawOpen = 0;
+                    let blink = 0;
+                    const bs = blendshapes[idx] && blendshapes[idx].categories;
+                    if (bs) {
+                        for (const c of bs) {
+                            if (c.categoryName === 'jawOpen') jawOpen = c.score;
+                            if (c.categoryName === 'eyeBlinkLeft' || c.categoryName === 'eyeBlinkRight') {
+                                blink = Math.max(blink, c.score);
+                            }
+                        }
+                    }
+                    return { x: mx, y: my, size: Math.max(0.14, Math.min(0.45, faceH * 1.15)), roll, mouthOpen: jawOpen, blink };
+                });
+
+                // 依 X 座標由左到右排序，再智慧配對到最接近的站位
+                parsed.sort((a, b) => a.x - b.x);
+                const layout = getActiveLayout();
+                const used = new Set();
+                for (let i = 0; i < 5; i++) slots[i].active = false;
+
+                parsed.forEach((face) => {
+                    let bestIdx = 0;
+                    let bestDist = Infinity;
+                    for (let i = 0; i < state.groupCount; i++) {
+                        if (used.has(i)) continue;
+                        const d = Math.hypot(face.x - layout[i].x, face.y - layout[i].y);
+                        if (d < bestDist) {
+                            bestDist = d;
+                            bestIdx = i;
+                        }
+                    }
+                    used.add(bestIdx);
+                    applyFaceToSlot(slots[bestIdx], face);
+                });
+            }
+
+            function applyFaceToSlot(slot, face) {
+                slot.active = true;
+                slot.targetX = face.x;
+                slot.targetY = face.y;
+                slot.targetSize = face.size;
+                slot.targetRoll = Math.max(-0.65, Math.min(0.65, face.roll));
+                slot.mouthOpen = face.mouthOpen;
+                slot.blink = face.blink;
+
+                const now = performance.now();
+                if (face.mouthOpen > 0.42 && now - slot.lastMouthTrigger > 1600) {
+                    slot.lastMouthTrigger = now;
+                    slot.shoutTimer = 1.5;
+                    const roleKey = getRoleForSlot(slot.id);
+                    const role = ROLES[roleKey] || ROLES.santa;
+                    playFestiveChime(roleKey);
+                    spawnSparkles(slot.x * state.width, slot.y * state.height, 12, role.color);
+                }
+            }
+
+            // =====================================================================
+            // 6. 手繪塗鴉工具函式（童趣不規則多邊形、星星、冬青葉、星光粒子）
+            // =====================================================================
+            function roundRect(c, x, y, w, h, r) {
+                const rr = Math.min(r, w / 2, h / 2);
+                c.beginPath();
+                c.moveTo(x + rr, y);
+                c.arcTo(x + w, y, x + w, y + h, rr);
+                c.arcTo(x + w, y + h, x, y + h, rr);
+                c.arcTo(x, y + h, x, y, rr);
+                c.arcTo(x, y, x + w, y, rr);
+                c.closePath();
+            }
+
+            function jitter(seed, amp) {
+                const n = Math.sin(seed * 12.9898 + state.boilFrame * 78.233) * 43758.5453;
+                return ((n - Math.floor(n)) - 0.5) * 2 * amp;
+            }
+
+            // 童趣手繪多邊形（微抖動手繪折角感）
+            function drawSketchPoly(pts, fill, stroke = '#1e293b', lineWidth = 4, amp = 1.4, seedOffset = 0) {
+                if (!pts || pts.length < 2) return;
+                ctx.beginPath();
+                pts.forEach((p, idx) => {
+                    const px = p[0] + jitter(seedOffset + idx * 3.1, amp);
+                    const py = p[1] + jitter(seedOffset + idx * 5.7, amp);
+                    if (idx === 0) ctx.moveTo(px, py);
+                    else ctx.lineTo(px, py);
+                });
+                ctx.closePath();
+                if (fill) {
+                    ctx.fillStyle = fill;
+                    ctx.fill();
+                }
+                if (stroke && lineWidth > 0) {
+                    ctx.strokeStyle = stroke;
+                    ctx.lineWidth = lineWidth;
+                    ctx.lineJoin = 'round';
+                    ctx.lineCap = 'round';
+                    ctx.stroke();
+                }
+            }
+
+            function drawStar(cx, cy, outerR, innerR, fill, stroke = '#1e293b', lw = 3, rot = 0) {
+                ctx.save();
+                ctx.translate(cx, cy);
+                ctx.rotate(rot);
+                ctx.beginPath();
+                for (let i = 0; i < 10; i++) {
+                    const r = i % 2 === 0 ? outerR : innerR;
+                    const a = (i * Math.PI) / 5 - Math.PI / 2;
+                    const x = Math.cos(a) * r;
+                    const y = Math.sin(a) * r;
+                    if (i === 0) ctx.moveTo(x, y);
+                    else ctx.lineTo(x, y);
+                }
+                ctx.closePath();
+                ctx.fillStyle = fill;
+                ctx.fill();
+                if (stroke && lw > 0) {
+                    ctx.strokeStyle = stroke;
+                    ctx.lineWidth = lw;
+                    ctx.lineJoin = 'round';
+                    ctx.stroke();
+                }
+                ctx.restore();
+            }
+
+            function drawMiniHolly(x, y, s) {
+                ctx.save();
+                ctx.translate(x, y);
+                // 兩片綠葉
+                [-0.55, 0.55].forEach((ang) => {
+                    ctx.save();
+                    ctx.rotate(ang);
+                    ctx.beginPath();
+                    ctx.moveTo(0, 0);
+                    ctx.quadraticCurveTo(s * 0.9, -s * 0.55, s * 1.6, 0);
+                    ctx.quadraticCurveTo(s * 0.9, s * 0.55, 0, 0);
+                    ctx.fillStyle = '#16a34a';
+                    ctx.fill();
+                    ctx.strokeStyle = '#1e293b';
+                    ctx.lineWidth = Math.max(1.5, s * 0.18);
+                    ctx.stroke();
+                    ctx.restore();
+                });
+                // 三顆紅果實
+                [[0, 0], [-s * 0.36, s * 0.32], [s * 0.36, s * 0.32]].forEach(([bx, by]) => {
+                    ctx.beginPath();
+                    ctx.arc(bx, by, s * 0.36, 0, Math.PI * 2);
+                    ctx.fillStyle = '#ef4444';
+                    ctx.fill();
+                    ctx.strokeStyle = '#1e293b';
+                    ctx.lineWidth = Math.max(1.4, s * 0.16);
+                    ctx.stroke();
+                });
+                ctx.restore();
+            }
+
+            // 乾淨無重疊內線的可愛雲朵形狀（供 Santa 帽沿與鬍子使用）
+            function drawFluffyCloud(circles, fill, stroke = '#1e293b', lw = 4.2) {
+                // 第一層：先畫所有圓的粗外框
+                ctx.fillStyle = stroke;
+                circles.forEach(([cx, cy, r]) => {
+                    ctx.beginPath();
+                    ctx.arc(cx, cy, r + lw * 0.9, 0, Math.PI * 2);
+                    ctx.fill();
+                });
+                // 第二層：再畫純白內填，自動消除內部重疊黑線
+                ctx.fillStyle = fill;
+                circles.forEach(([cx, cy, r]) => {
+                    ctx.beginPath();
+                    ctx.arc(cx, cy, r, 0, Math.PI * 2);
+                    ctx.fill();
+                });
+            }
+
+            function spawnSparkles(x, y, count = 10, color = '#facc15') {
+                for (let i = 0; i < count; i++) {
+                    const ang = Math.random() * Math.PI * 2;
+                    const spd = 45 + Math.random() * 110;
+                    sparkles.push({
+                        x, y,
+                        vx: Math.cos(ang) * spd,
+                        vy: Math.sin(ang) * spd - 45,
+                        size: 4 + Math.random() * 5,
+                        color: i % 2 === 0 ? color : '#fef08a',
+                        life: 0.75 + Math.random() * 0.45,
+                        maxLife: 1.2
+                    });
+                }
+            }
+
+            function drawDoodleFace(r, slot, faceColor = '#fde68a') {
+                ctx.beginPath();
+                ctx.arc(0, 0, r * 0.76, 0, Math.PI * 2);
+                ctx.fillStyle = faceColor;
+                ctx.fill();
+                ctx.strokeStyle = '#1e293b';
+                ctx.lineWidth = Math.max(3, r * 0.075);
+                ctx.stroke();
+
+                // 腮紅
+                ctx.fillStyle = 'rgba(244, 114, 182, 0.45)';
+                ctx.beginPath();
+                ctx.ellipse(-r * 0.36, r * 0.14, r * 0.14, r * 0.08, 0, 0, Math.PI * 2);
+                ctx.ellipse(r * 0.36, r * 0.14, r * 0.14, r * 0.08, 0, 0, Math.PI * 2);
+                ctx.fill();
+
+                // 眼睛（支援眨眼）
+                ctx.strokeStyle = '#1e293b';
+                ctx.fillStyle = '#1e293b';
+                ctx.lineWidth = Math.max(2.5, r * 0.065);
+                [-0.26, 0.26].forEach((ex) => {
+                    if (slot.blink > 0.45) {
+                        ctx.beginPath();
+                        ctx.arc(ex * r, -r * 0.06, r * 0.11, 0, Math.PI);
+                        ctx.stroke();
+                    } else {
+                        ctx.beginPath();
+                        ctx.arc(ex * r, -r * 0.08, r * 0.085, 0, Math.PI * 2);
+                        ctx.fill();
+                    }
+                });
+
+                // 嘴巴（張嘴互動）
+                if (slot.mouthOpen > 0.25) {
+                    ctx.beginPath();
+                    ctx.ellipse(0, r * 0.26, r * 0.14, r * (0.12 + slot.mouthOpen * 0.15), 0, 0, Math.PI * 2);
+                    ctx.fillStyle = '#ef4444';
+                    ctx.fill();
+                    ctx.stroke();
+                } else {
+                    ctx.beginPath();
+                    ctx.arc(0, r * 0.16, r * 0.18, 0.2 * Math.PI, 0.8 * Math.PI);
+                    ctx.stroke();
+                }
+            }
+
+            function drawRoleTag(x, y, text, bgColor, r) {
+                const fontSize = Math.max(10, Math.min(15, r * 0.21));
+                ctx.save();
+                ctx.font = `800 ${fontSize}px Fredoka, "Noto Sans TC", sans-serif`;
+                const tw = ctx.measureText(text).width;
+                const pw = tw + fontSize * 1.4;
+                const ph = fontSize * 1.65;
+                roundRect(ctx, x - pw / 2, y - ph / 2, pw, ph, ph / 2);
+                ctx.fillStyle = bgColor;
+                ctx.fill();
+                ctx.strokeStyle = '#ffffff';
+                ctx.lineWidth = 2.2;
+                ctx.stroke();
+                ctx.fillStyle = '#ffffff';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(text, x, y + 0.5);
+                ctx.restore();
+            }
+
+            function drawSpeechBubble(x, y, text, r) {
+                const fontSize = Math.max(12, Math.min(18, r * 0.25));
+                ctx.save();
+                ctx.font = `900 ${fontSize}px Fredoka, sans-serif`;
+                const tw = ctx.measureText(text).width;
+                const pw = tw + 22;
+                const ph = fontSize + 14;
+                roundRect(ctx, x - pw / 2, y - ph / 2, pw, ph, 14);
+                ctx.fillStyle = '#fef08a';
+                ctx.fill();
+                ctx.strokeStyle = '#1e293b';
+                ctx.lineWidth = 3;
+                ctx.stroke();
+                ctx.fillStyle = '#991b1b';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(text, x, y + 1);
+                ctx.restore();
+            }
+
+            function drawInviteGuide(idx) {
+                const layout = getActiveLayout();
+                const pos = layout[idx];
+                if (!pos) return;
+                const cx = pos.x * state.width;
+                const cy = pos.y * state.height;
+                const rad = Math.min(state.width, state.height) * pos.size * 0.42;
+
+                // 若與任何已偵測到的主角位置重疊，則自動隱藏避免壓到臉
+                for (let i = 0; i < state.groupCount; i++) {
+                    if (!slots[i].active) continue;
+                    const sx = slots[i].x * state.width;
+                    const sy = slots[i].y * state.height;
+                    if (Math.hypot(cx - sx, cy - sy) < rad * 2.2) return;
+                }
+
+                const role = ROLES[getRoleForSlot(idx)] || ROLES.santa;
+                ctx.save();
+                ctx.strokeStyle = 'rgba(255, 255, 255, 0.45)';
+                ctx.lineWidth = 2.5;
+                ctx.setLineDash([8, 7]);
+                ctx.beginPath();
+                ctx.arc(cx, cy, rad, 0, Math.PI * 2);
+                ctx.stroke();
+                ctx.setLineDash([]);
+                drawRoleTag(cx, cy + rad + 18, `${role.emoji} #${idx + 1} ${role.short}`, 'rgba(15, 23, 42, 0.85)', Math.max(48, rad * 1.1));
+                ctx.restore();
+            }
+
+            // =====================================================================
+            // 7. 五大耶誕角色繪製（童趣不規則手繪下半身 + 可愛露臉頭飾）
+            // =====================================================================
+            function drawSanta(slot, timeSec) {
+                const minSide = Math.min(state.width, state.height);
+                const cx = slot.x * state.width;
+                const cy = slot.y * state.height;
+                const r = slot.size * minSide * 0.56 * state.costumeScale;
+                const lw = Math.max(3, r * 0.07);
+                const isFaceIn = state.styleMode === 'faceIn' && state.mode === 'camera';
+
+                ctx.save();
+                ctx.translate(cx, cy);
+                ctx.rotate(slot.roll);
+
+                // 1) 童趣不規則手繪聖誕老公公身體（參考剪紙折角感，不死板太圓）
+                const wave = Math.sin(timeSec * 4 + slot.id) * 0.14;
+                // 左手紅袖子 + 綠手套
+                drawSketchPoly([
+                    [-r * 0.72, r * 1.12], [-r * 1.24, r * (1.36 + wave)],
+                    [-r * 1.12, r * (1.58 + wave)], [-r * 0.66, r * 1.40]
+                ], '#dc2626', '#1e293b', lw, 1.8, 11);
+                drawSketchPoly([
+                    [-r * 1.26, r * (1.34 + wave)], [-r * 1.44, r * (1.42 + wave)],
+                    [-r * 1.38, r * (1.62 + wave)], [-r * 1.14, r * (1.58 + wave)]
+                ], '#16a34a', '#1e293b', lw, 1.5, 13);
+
+                // 右手紅袖子 + 綠手套
+                drawSketchPoly([
+                    [r * 0.72, r * 1.12], [r * 1.24, r * (1.36 - wave)],
+                    [r * 1.12, r * (1.58 - wave)], [r * 0.66, r * 1.40]
+                ], '#dc2626', '#1e293b', lw, 1.8, 15);
+                drawSketchPoly([
+                    [r * 1.26, r * (1.34 - wave)], [r * 1.44, r * (1.42 - wave)],
+                    [r * 1.38, r * (1.62 - wave)], [r * 1.14, r * (1.58 - wave)]
+                ], '#16a34a', '#1e293b', lw, 1.5, 17);
+
+                // 小黑靴子
+                drawSketchPoly([[-r * 0.62, r * 2.02], [-r * 0.18, r * 2.02], [-r * 0.22, r * 2.26], [-r * 0.72, r * 2.24]], '#1e293b', '#0f172a', lw * 0.8, 1.2, 19);
+                drawSketchPoly([[r * 0.18, r * 2.02], [r * 0.62, r * 2.02], [r * 0.72, r * 2.24], [r * 0.22, r * 2.26]], '#1e293b', '#0f172a', lw * 0.8, 1.2, 21);
+
+                // 不規則梯形童趣紅外套
+                drawSketchPoly([
+                    [-r * 0.74, r * 0.96], [r * 0.74, r * 0.96],
+                    [r * 0.94, r * 1.48], [r * 0.82, r * 2.04],
+                    [-r * 0.84, r * 2.04], [-r * 0.92, r * 1.52]
+                ], '#dc2626', '#1e293b', lw, 2.0, 23);
+
+                // 中央白色直絨條與下擺白毛滾邊
+                drawSketchPoly([[-r * 0.14, r * 1.0], [r * 0.14, r * 1.0], [r * 0.16, r * 1.96], [-r * 0.16, r * 1.96]], '#ffffff', '#1e293b', lw * 0.8, 1.2, 25);
+                drawSketchPoly([[-r * 0.88, r * 1.90], [r * 0.88, r * 1.90], [r * 0.84, r * 2.08], [-r * 0.86, r * 2.08]], '#ffffff', '#1e293b', lw * 0.9, 1.5, 27);
+
+                // 手繪微歪黑皮帶與金扣
+                drawSketchPoly([[-r * 0.90, r * 1.42], [r * 0.91, r * 1.40], [r * 0.93, r * 1.62], [-r * 0.91, r * 1.64]], '#1e293b', '#0f172a', lw * 0.8, 1.2, 29);
+                drawSketchPoly([[-r * 0.22, r * 1.36], [r * 0.22, r * 1.36], [r * 0.24, r * 1.68], [-r * 0.24, r * 1.68]], '#facc15', '#1e293b', lw * 0.9, 1.0, 31);
+
+                // 2) 全手繪臉龐（露臉模式則留白露出真人全臉）
+                if (!isFaceIn) drawDoodleFace(r, slot, '#fde68a');
+
+                // 3) 可愛軟綿綿無重疊線白鬍子（移至下巴外側，不遮嘴巴）
+                const beardBounce = slot.mouthOpen * r * 0.18;
+                const by = (isFaceIn ? r * 0.98 : r * 0.68) + beardBounce;
+                drawFluffyCloud([
+                    [-r * 0.44, by - r * 0.04, r * 0.26],
+                    [-r * 0.22, by + r * 0.10, r * 0.30],
+                    [0, by + r * 0.16, r * 0.32],
+                    [r * 0.22, by + r * 0.10, r * 0.30],
+                    [r * 0.44, by - r * 0.04, r * 0.26]
+                ], '#ffffff', '#1e293b', lw * 0.95);
+
+                // 4) 完整圓潤可愛垂墜聖誕帽（高於額頭不壓眼）
+                const hatY = isFaceIn ? -r * 0.98 : -r * 0.72;
+                const pomSwing = slot.springAngle * r * 0.55;
+                ctx.beginPath();
+                ctx.moveTo(-r * 0.78, hatY);
+                ctx.bezierCurveTo(-r * 0.58, hatY - r * 1.05, r * 0.52, hatY - r * 1.02, r * 0.95 + pomSwing, hatY - r * 0.25);
+                ctx.quadraticCurveTo(r * 0.65, hatY - r * 0.18, r * 0.78, hatY);
+                ctx.closePath();
+                ctx.fillStyle = '#dc2626';
+                ctx.fill();
+                ctx.strokeStyle = '#1e293b';
+                ctx.lineWidth = lw;
+                ctx.lineJoin = 'round';
+                ctx.stroke();
+
+                // 可愛雲朵帽沿（乾淨無內圓交錯線）
+                drawFluffyCloud([
+                    [-r * 0.68, hatY, r * 0.22],
+                    [-r * 0.35, hatY - r * 0.04, r * 0.24],
+                    [0, hatY - r * 0.06, r * 0.25],
+                    [r * 0.35, hatY - r * 0.04, r * 0.24],
+                    [r * 0.68, hatY, r * 0.22]
+                ], '#ffffff', '#1e293b', lw * 0.95);
+                drawMiniHolly(-r * 0.52, hatY - r * 0.04, r * 0.15);
+
+                // 彈簧白毛球
+                ctx.beginPath();
+                ctx.arc(r * 0.98 + pomSwing, hatY - r * 0.24, r * 0.24, 0, Math.PI * 2);
+                ctx.fillStyle = '#ffffff';
+                ctx.fill();
+                ctx.strokeStyle = '#1e293b';
+                ctx.lineWidth = lw;
+                ctx.stroke();
+
+                drawRoleTag(0, r * 2.42, '🎅 Santa Claus', '#b91c1c', r);
+                if (slot.shoutTimer > 0) drawSpeechBubble(r * 0.95, hatY - r * 0.85, 'HO HO!', r);
+                ctx.restore();
+            }
+
+            // 露臉模式：全滿三層飽滿聖誕樹（無縫環繞臉部，無綠圈）
+            function drawTreeFaceIn(slot, timeSec) {
+                const minSide = Math.min(state.width, state.height);
+                const cx = slot.x * state.width;
+                const cy = slot.y * state.height;
+                const r = slot.size * minSide * 0.56 * state.costumeScale;
+                const lw = Math.max(3, r * 0.072);
+
+                ctx.save();
+                ctx.translate(cx, cy);
+                ctx.rotate(slot.roll);
+
+                // 樹幹
+                drawSketchPoly([[-r * 0.30, r * 1.98], [r * 0.30, r * 1.98], [r * 0.34, r * 2.34], [-r * 0.34, r * 2.34]], '#92400e', '#1e293b', lw, 1.2, 41);
+
+                // 使用偶奇裁切保留中央真人全臉清晰區域，外側鋪滿三層飽滿聖誕樹
+                ctx.save();
+                ctx.beginPath();
+                ctx.rect(-r * 3, -r * 3, r * 6, r * 6);
+                ctx.ellipse(0, r * 0.02, r * 0.84, r * 0.96, 0, 0, Math.PI * 2, true);
+                ctx.clip('evenodd');
+
+                // 三層連貫波浪松葉
+                const tiers = [
+                    { topY: -r * 0.25, botY: r * 2.02, halfW: r * 1.68, col: '#15803d' },
+                    { topY: -r * 1.05, botY: r * 1.05, halfW: r * 1.38, col: '#16a34a' },
+                    { topY: -r * 1.88, botY: -r * 0.32, halfW: r * 1.06, col: '#22c55e' }
+                ];
+                tiers.forEach((t, idx) => {
+                    ctx.beginPath();
+                    ctx.moveTo(0, t.topY);
+                    ctx.lineTo(t.halfW, t.botY);
+                    const waves = 5;
+                    for (let i = 0; i < waves; i++) {
+                        const x1 = t.halfW - ((2 * t.halfW) * (i + 0.5)) / waves;
+                        const x2 = t.halfW - ((2 * t.halfW) * (i + 1)) / waves;
+                        ctx.quadraticCurveTo(x1, t.botY + r * 0.16, x2, t.botY);
+                    }
+                    ctx.closePath();
+                    ctx.fillStyle = t.col;
+                    ctx.fill();
+                    ctx.strokeStyle = '#1e293b';
+                    ctx.lineWidth = lw;
+                    ctx.lineJoin = 'round';
+                    ctx.stroke();
+
+                    // 金色彩帶弧線
+                    ctx.beginPath();
+                    ctx.moveTo(-t.halfW * 0.68, t.botY - r * 0.24);
+                    ctx.quadraticCurveTo(0, t.botY + r * 0.04, t.halfW * 0.68, t.botY - r * 0.24);
+                    ctx.strokeStyle = '#facc15';
+                    ctx.lineWidth = Math.max(3, r * 0.065);
+                    ctx.stroke();
+                });
+
+                // 閃爍彩球
+                const ornaments = [
+                    [-r * 0.56, -r * 0.68, '#ef4444'], [r * 0.56, -r * 0.68, '#38bdf8'],
+                    [-r * 1.05, r * 0.52, '#facc15'], [r * 1.05, r * 0.52, '#f472b6'],
+                    [-r * 1.18, r * 1.56, '#38bdf8'], [0, r * 1.52, '#ef4444'], [r * 1.18, r * 1.56, '#facc15']
+                ];
+                ornaments.forEach(([ox, oy, col], i) => {
+                    const pulse = 1 + 0.08 * Math.sin(timeSec * 4 + i);
+                    ctx.beginPath();
+                    ctx.arc(ox, oy, r * 0.16 * pulse, 0, Math.PI * 2);
+                    ctx.fillStyle = col;
+                    ctx.fill();
+                    ctx.strokeStyle = '#1e293b';
+                    ctx.lineWidth = lw * 0.75;
+                    ctx.stroke();
+                    ctx.beginPath();
+                    ctx.arc(ox - r * 0.05, oy - r * 0.05, r * 0.045, 0, Math.PI * 2);
+                    ctx.fillStyle = 'rgba(255,255,255,0.85)';
+                    ctx.fill();
+                });
+                ctx.restore();
+
+                // 彈簧樹頂大星星
+                const starSwing = slot.springAngle * 0.55;
+                drawStar(starSwing * r * 0.4, -r * 2.02, r * 0.42, r * 0.20, '#facc15', '#1e293b', lw * 0.9, starSwing);
+
+                drawRoleTag(0, r * 2.42, '🎄 Christmas Tree', '#15803d', r);
+                if (slot.shoutTimer > 0) drawSpeechBubble(r * 0.95, -r * 1.95, 'MERRY!', r);
+                ctx.restore();
+            }
+
+            // 全手繪模式：聖誕樹
+            function drawTree(slot, timeSec) {
+                const minSide = Math.min(state.width, state.height);
+                const cx = slot.x * state.width;
+                const cy = slot.y * state.height;
+                const r = slot.size * minSide * 0.56 * state.costumeScale;
+                const lw = Math.max(3, r * 0.072);
+
+                ctx.save();
+                ctx.translate(cx, cy);
+                ctx.rotate(slot.roll);
+
+                drawSketchPoly([[-r * 0.28, r * 1.75], [r * 0.28, r * 1.75], [r * 0.32, r * 2.15], [-r * 0.32, r * 2.15]], '#92400e', '#1e293b', lw, 1.2, 43);
+                drawSketchPoly([[0, -r * 1.75], [r * 1.42, r * 1.80], [-r * 1.42, r * 1.80]], '#16a34a', '#1e293b', lw, 2.2, 45);
+                drawSketchPoly([[0, -r * 1.75], [r * 1.15, r * 0.85], [-r * 1.15, r * 0.85]], '#22c55e', '#1e293b', lw, 2.0, 47);
+
+                [[-r * 0.72, r * 1.32, '#ef4444'], [r * 0.72, r * 1.32, '#38bdf8'], [0, r * 1.45, '#facc15'], [-r * 0.65, r * 0.48, '#f472b6'], [r * 0.65, r * 0.48, '#facc15']].forEach(([ox, oy, col]) => {
+                    ctx.beginPath();
+                    ctx.arc(ox, oy, r * 0.14, 0, Math.PI * 2);
+                    ctx.fillStyle = col;
+                    ctx.fill();
+                    ctx.strokeStyle = '#1e293b';
+                    ctx.lineWidth = lw * 0.7;
+                    ctx.stroke();
+                });
+
+                drawDoodleFace(r * 0.82, slot, '#dcfce7');
+                drawStar(slot.springAngle * r * 0.3, -r * 1.86, r * 0.38, r * 0.18, '#facc15', '#1e293b', lw * 0.9, slot.springAngle * 0.5);
+                drawRoleTag(0, r * 2.28, '🎄 Christmas Tree', '#15803d', r);
+                if (slot.shoutTimer > 0) drawSpeechBubble(r * 0.9, -r * 1.75, 'MERRY!', r);
+                ctx.restore();
+            }
+
+            function drawReindeer(slot, timeSec) {
+                const minSide = Math.min(state.width, state.height);
+                const cx = slot.x * state.width;
+                const cy = slot.y * state.height;
+                const r = slot.size * minSide * 0.56 * state.costumeScale;
+                const lw = Math.max(3, r * 0.07);
+                const isFaceIn = state.styleMode === 'faceIn' && state.mode === 'camera';
+
+                ctx.save();
+                ctx.translate(cx, cy);
+                ctx.rotate(slot.roll);
+
+                // 1) 童趣不規則手繪馴鹿身體（帶剪紙折角、奶油肚肚、小尾巴與四隻蹄子）
+                const wag = Math.sin(timeSec * 6 + slot.id) * 0.12;
+                // 蓬鬆小尾巴
+                drawSketchPoly([[r * 0.64, r * 1.64], [r * 1.06, r * (1.46 + wag)], [r * 0.96, r * (1.74 + wag)], [r * 0.68, r * 1.82]], '#d97706', '#1e293b', lw * 0.9, 1.5, 51);
+                // 坐姿小後蹄
+                drawSketchPoly([[-r * 0.94, r * 1.82], [-r * 0.58, r * 1.76], [-r * 0.54, r * 2.16], [-r * 0.96, r * 2.14]], '#451a03', '#1e293b', lw * 0.85, 1.2, 53);
+                drawSketchPoly([[r * 0.58, r * 1.76], [r * 0.94, r * 1.82], [r * 0.96, r * 2.14], [r * 0.54, r * 2.16]], '#451a03', '#1e293b', lw * 0.85, 1.2, 55);
+
+                // 不規則棕色馴鹿身體
+                drawSketchPoly([
+                    [-r * 0.62, r * 0.98], [r * 0.62, r * 0.98],
+                    [r * 0.86, r * 1.52], [r * 0.72, r * 2.08],
+                    [-r * 0.74, r * 2.08], [-r * 0.86, r * 1.50]
+                ], '#b45309', '#1e293b', lw, 2.0, 57);
+
+                // 手繪奶油肚肚
+                drawSketchPoly([
+                    [-r * 0.36, r * 1.24], [r * 0.36, r * 1.24],
+                    [r * 0.48, r * 1.66], [r * 0.30, r * 1.98],
+                    [-r * 0.32, r * 1.98], [-r * 0.46, r * 1.64]
+                ], '#fef3c7', '#1e293b', lw * 0.75, 1.6, 59);
+
+                // 折線小前腳與前蹄
+                drawSketchPoly([[-r * 0.52, r * 1.24], [-r * 0.84, r * 1.62], [-r * 0.64, r * 1.74], [-r * 0.36, r * 1.38]], '#92400e', '#1e293b', lw * 0.85, 1.4, 61);
+                drawSketchPoly([[r * 0.52, r * 1.24], [r * 0.84, r * 1.62], [r * 0.64, r * 1.74], [r * 0.36, r * 1.38]], '#92400e', '#1e293b', lw * 0.85, 1.4, 63);
+
+                // 梯形紅項圈與立體金鈴鐺
+                drawSketchPoly([[-r * 0.68, r * 0.94], [r * 0.68, r * 0.94], [r * 0.74, r * 1.18], [-r * 0.74, r * 1.18]], '#dc2626', '#1e293b', lw * 0.9, 1.2, 65);
+                ctx.beginPath();
+                ctx.arc(0, r * 1.24, r * 0.22, 0, Math.PI * 2);
+                ctx.fillStyle = '#facc15';
+                ctx.fill();
+                ctx.strokeStyle = '#1e293b';
+                ctx.lineWidth = lw * 0.85;
+                ctx.stroke();
+                ctx.beginPath();
+                ctx.moveTo(-r * 0.11, r * 1.26);
+                ctx.lineTo(r * 0.11, r * 1.26);
+                ctx.stroke();
+
+                // 2) 全手繪臉龐
+                if (!isFaceIn) drawDoodleFace(r, slot, '#d97706');
+
+                // 3) 可愛自然分岔鹿角 + 粉紅內耳
+                const earY = isFaceIn ? -r * 0.36 : -r * 0.24;
+                const antlerY = isFaceIn ? -r * 0.94 : -r * 0.68;
+                const swing = slot.springAngle * 0.25;
+
+                [-1, 1].forEach((dir) => {
+                    // 可愛圓鹿耳（外棕內粉）
+                    ctx.save();
+                    ctx.translate(dir * r * 0.98, earY);
+                    ctx.rotate(dir * 0.28);
+                    ctx.beginPath();
+                    ctx.ellipse(0, 0, r * 0.30, r * 0.16, 0, 0, Math.PI * 2);
+                    ctx.fillStyle = '#b45309';
+                    ctx.fill();
+                    ctx.strokeStyle = '#1e293b';
+                    ctx.lineWidth = lw * 0.9;
+                    ctx.stroke();
+                    ctx.beginPath();
+                    ctx.ellipse(0, 0, r * 0.18, r * 0.085, 0, 0, Math.PI * 2);
+                    ctx.fillStyle = '#fda4af';
+                    ctx.fill();
+                    ctx.restore();
+
+                    // 自然分枝鹿角（雙層圓潤筆觸）
+                    ctx.save();
+                    ctx.translate(dir * r * 0.42, antlerY);
+                    ctx.rotate(swing * dir);
+                    const drawAntlerStroke = (col, width) => {
+                        ctx.strokeStyle = col;
+                        ctx.lineWidth = width;
+                        ctx.lineCap = 'round';
+                        ctx.lineJoin = 'round';
+                        ctx.beginPath();
+                        ctx.moveTo(0, 0);
+                        ctx.quadraticCurveTo(dir * r * 0.24, -r * 0.42, dir * r * 0.42, -r * 0.88);
+                        ctx.moveTo(dir * r * 0.18, -r * 0.36);
+                        ctx.lineTo(-dir * r * 0.04, -r * 0.72);
+                        ctx.moveTo(dir * r * 0.28, -r * 0.56);
+                        ctx.lineTo(dir * r * 0.64, -r * 0.64);
+                        ctx.stroke();
+                    };
+                    drawAntlerStroke('#1e293b', r * 0.23);
+                    drawAntlerStroke('#c2410c', r * 0.13);
+                    ctx.restore();
+                });
+
+                // 發光魯道夫紅鼻子（全手繪模式置中；露臉模式微微點綴鼻尖或張嘴時閃亮）
+                if (!isFaceIn || slot.mouthOpen > 0.2) {
+                    const glow = 0.35 + 0.25 * Math.sin(timeSec * 6);
+                    ctx.beginPath();
+                    ctx.arc(0, r * 0.06, r * 0.22, 0, Math.PI * 2);
+                    ctx.fillStyle = `rgba(239, 68, 68, ${glow})`;
+                    ctx.fill();
+                    ctx.beginPath();
+                    ctx.arc(0, r * 0.06, r * 0.15, 0, Math.PI * 2);
+                    ctx.fillStyle = '#ef4444';
+                    ctx.fill();
+                    ctx.strokeStyle = '#1e293b';
+                    ctx.lineWidth = lw * 0.75;
+                    ctx.stroke();
+                    ctx.beginPath();
+                    ctx.arc(-r * 0.04, r * 0.02, r * 0.045, 0, Math.PI * 2);
+                    ctx.fillStyle = '#ffffff';
+                    ctx.fill();
+                }
+
+                drawRoleTag(0, r * 2.38, '🦌 Reindeer', '#b45309', r);
+                if (slot.shoutTimer > 0) drawSpeechBubble(r * 0.95, antlerY - r * 0.75, 'JINGLE!', r);
+                ctx.restore();
+            }
+
+            function drawSnowman(slot, timeSec) {
+                const minSide = Math.min(state.width, state.height);
+                const cx = slot.x * state.width;
+                const cy = slot.y * state.height;
+                const r = slot.size * minSide * 0.56 * state.costumeScale;
+                const lw = Math.max(3, r * 0.072);
+                const isFaceIn = state.styleMode === 'faceIn' && state.mode === 'camera';
+
+                ctx.save();
+                ctx.translate(cx, cy);
+                ctx.rotate(slot.roll);
+
+                // 1) 童趣不規則手繪雪人身體（比照參考圖：略帶折角大雪球＋枯樹枝手臂＋條紋圍巾）
+                const wave = Math.sin(timeSec * 4.5 + slot.id) * 0.18;
+                // 枯樹枝小手臂
+                [-1, 1].forEach((dir) => {
+                    ctx.save();
+                    ctx.translate(dir * r * 0.82, r * 1.32);
+                    ctx.rotate(dir * (-0.35 + wave));
+                    ctx.strokeStyle = '#78350f';
+                    ctx.lineWidth = Math.max(4, r * 0.10);
+                    ctx.lineCap = 'round';
+                    ctx.beginPath();
+                    ctx.moveTo(0, 0);
+                    ctx.lineTo(dir * r * 0.62, -r * 0.22);
+                    ctx.moveTo(dir * r * 0.42, -r * 0.15);
+                    ctx.lineTo(dir * r * 0.56, -r * 0.42);
+                    ctx.moveTo(dir * r * 0.46, -r * 0.16);
+                    ctx.lineTo(dir * r * 0.68, -r * 0.05);
+                    ctx.stroke();
+                    ctx.restore();
+                });
+
+                // 不規則折角手繪大雪球身體
+                drawSketchPoly([
+                    [-r * 0.64, r * 0.98], [r * 0.66, r * 0.96],
+                    [r * 0.98, r * 1.48], [r * 0.86, r * 2.08],
+                    [r * 0.25, r * 2.18], [-r * 0.34, r * 2.16],
+                    [-r * 0.90, r * 2.04], [-r * 0.96, r * 1.46]
+                ], '#f8fafc', '#1e293b', lw, 2.2, 71);
+
+                // 三顆大小微異的手繪煤球鈕扣
+                [[0, r * 1.36, r * 0.10], [-r * 0.02, r * 1.62, r * 0.09], [r * 0.02, r * 1.88, r * 0.11]].forEach(([bx, by, br], i) => {
+                    ctx.beginPath();
+                    ctx.arc(bx + jitter(73 + i, 1.2), by, br, 0, Math.PI * 2);
+                    ctx.fillStyle = '#1e293b';
+                    ctx.fill();
+                });
+
+                // 不規則紅白條紋圍巾與飄動尾端
+                drawSketchPoly([[-r * 0.76, r * 0.88], [r * 0.76, r * 0.90], [r * 0.72, r * 1.18], [-r * 0.74, r * 1.16]], '#dc2626', '#1e293b', lw * 0.9, 1.5, 75);
+                [-0.45, -0.05, 0.35].forEach((sx) => {
+                    drawSketchPoly([[sx * r, r * 0.90], [(sx + 0.20) * r, r * 0.90], [(sx + 0.18) * r, r * 1.16], [(sx - 0.02) * r, r * 1.16]], '#ffffff', '#1e293b', lw * 0.5, 0.8, 77);
+                });
+                // 圍巾垂墜尾端
+                drawSketchPoly([[r * 0.28, r * 1.12], [r * 0.62, r * 1.12], [r * (0.72 + wave * 0.2), r * 1.72], [r * (0.36 + wave * 0.2), r * 1.70]], '#dc2626', '#1e293b', lw * 0.9, 1.4, 79);
+
+                // 2) 全手繪臉龐（含紅蘿蔔鼻子）
+                if (!isFaceIn) {
+                    drawDoodleFace(r, slot, '#ffffff');
+                    drawSketchPoly([[0, r * 0.02], [r * 0.52, r * 0.12], [0, r * 0.20]], '#f97316', '#1e293b', lw * 0.75, 1.0, 81);
+                }
+
+                // 3) 黑色高禮帽（高於額頭不壓臉）
+                const hatY = isFaceIn ? -r * 0.98 : -r * 0.72;
+                drawSketchPoly([[-r * 0.64, hatY - r * 0.88], [r * 0.64, hatY - r * 0.88], [r * 0.56, hatY], [-r * 0.56, hatY]], '#1e293b', '#0f172a', lw, 1.6, 83);
+                drawSketchPoly([[-r * 0.58, hatY - r * 0.22], [r * 0.58, hatY - r * 0.22], [r * 0.56, hatY], [-r * 0.56, hatY]], '#dc2626', '#1e293b', lw * 0.7, 1.0, 85);
+                drawSketchPoly([[-r * 0.96, hatY - r * 0.04], [r * 0.96, hatY - r * 0.04], [r * 0.94, hatY + r * 0.16], [-r * 0.94, hatY + r * 0.16]], '#1e293b', '#0f172a', lw, 1.6, 87);
+                drawMiniHolly(r * 0.36, hatY - r * 0.14, r * 0.15);
+
+                drawRoleTag(0, r * 2.38, '☃️ Snowman', '#0284c7', r);
+                if (slot.shoutTimer > 0) drawSpeechBubble(r * 0.95, hatY - r * 0.65, 'BRRR!', r);
+                ctx.restore();
+            }
+
+            function drawGift(slot, timeSec) {
+                const minSide = Math.min(state.width, state.height);
+                const cx = slot.x * state.width;
+                const cy = slot.y * state.height;
+                const r = slot.size * minSide * 0.56 * state.costumeScale;
+                const lw = Math.max(3, r * 0.072);
+                const isFaceIn = state.styleMode === 'faceIn' && state.mode === 'camera';
+
+                ctx.save();
+                ctx.translate(cx, cy);
+                ctx.rotate(slot.roll);
+
+                // 1) 粉紅圓點禮物盒身
+                drawSketchPoly([[-r * 0.92, r * 0.98], [r * 0.92, r * 0.98], [r * 0.88, r * 2.12], [-r * 0.88, r * 2.12]], '#ec4899', '#1e293b', lw, 1.8, 91);
+                // 圓點花紋
+                [[-0.55, 1.28], [0.55, 1.28], [-0.55, 1.82], [0.55, 1.82]].forEach(([dx, dy]) => {
+                    ctx.beginPath();
+                    ctx.arc(dx * r, dy * r, r * 0.10, 0, Math.PI * 2);
+                    ctx.fillStyle = 'rgba(255,255,255,0.55)';
+                    ctx.fill();
+                });
+                // 十字金色緞帶
+                drawSketchPoly([[-r * 0.18, r * 0.98], [r * 0.18, r * 0.98], [r * 0.18, r * 2.12], [-r * 0.18, r * 2.12]], '#facc15', '#1e293b', lw * 0.75, 1.0, 93);
+                drawSketchPoly([[-r * 0.90, r * 1.44], [r * 0.90, r * 1.44], [r * 0.90, r * 1.68], [-r * 0.90, r * 1.68]], '#facc15', '#1e293b', lw * 0.75, 1.0, 95);
+
+                if (!isFaceIn) drawDoodleFace(r, slot, '#fef08a');
+
+                // 2) 會隨張嘴彈跳的頭頂盒蓋與超大立體金蝴蝶結
+                const lidJump = slot.mouthOpen * r * 0.35 + Math.abs(Math.sin(timeSec * 3 + slot.id)) * r * 0.05;
+                const lidY = (isFaceIn ? -r * 0.96 : -r * 0.72) - lidJump;
+                drawSketchPoly([[-r * 0.98, lidY - r * 0.24], [r * 0.98, lidY - r * 0.24], [r * 0.94, lidY + r * 0.08], [-r * 0.94, lidY + r * 0.08]], '#f472b6', '#1e293b', lw, 1.6, 97);
+
+                // 超飽滿金色大蝴蝶結
+                [-1, 1].forEach((dir) => {
+                    ctx.save();
+                    ctx.translate(dir * r * 0.40, lidY - r * 0.44);
+                    ctx.rotate(dir * 0.32);
+                    ctx.beginPath();
+                    ctx.ellipse(0, 0, r * 0.42, r * 0.24, 0, 0, Math.PI * 2);
+                    ctx.fillStyle = '#facc15';
+                    ctx.fill();
+                    ctx.strokeStyle = '#1e293b';
+                    ctx.lineWidth = lw;
+                    ctx.stroke();
+                    ctx.restore();
+                });
+                ctx.beginPath();
+                ctx.arc(0, lidY - r * 0.32, r * 0.18, 0, Math.PI * 2);
+                ctx.fillStyle = '#eab308';
+                ctx.fill();
+                ctx.strokeStyle = '#1e293b';
+                ctx.lineWidth = lw;
+                ctx.stroke();
+
+                drawRoleTag(0, r * 2.38, '🎁 Gift', '#db2777', r);
+                if (slot.shoutTimer > 0) drawSpeechBubble(r * 0.95, lidY - r * 0.75, 'SURPRISE!', r);
+                ctx.restore();
+            }
+
+            // DIY 自由手繪角色渲染（精準 1:1 對齊臉部）
+            function drawCustomCharacter(slot) {
+                const minSide = Math.min(state.width, state.height);
+                const cx = slot.x * state.width;
+                const cy = slot.y * state.height;
+                const r = slot.size * minSide * 0.56 * state.costumeScale;
+
+                ctx.save();
+                ctx.translate(cx, cy);
+                ctx.rotate(slot.roll);
+
+                if (state.mode !== 'camera') {
+                    drawDoodleFace(r * 0.85, slot, '#fde68a');
+                }
+
+                if (slot.customImg) {
+                    const boxSize = r * 4.55;
+                    const drawYOffset = -boxSize * (185 / 400);
+                    ctx.save();
+                    if (slot.keepFaceClear && state.mode === 'camera') {
+                        ctx.beginPath();
+                        ctx.rect(-boxSize, -boxSize, boxSize * 2, boxSize * 2);
+                        ctx.ellipse(0, 0, r * 0.76, r * 0.90, 0, 0, Math.PI * 2, true);
+                        ctx.clip('evenodd');
+                    }
+                    ctx.drawImage(slot.customImg, -boxSize / 2, drawYOffset, boxSize, boxSize);
+                    ctx.restore();
+                } else {
+                    // 尚未繪製時顯示基本可愛輪廓虛線
+                    ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+                    ctx.lineWidth = 4;
+                    ctx.setLineDash([10, 8]);
+                    ctx.beginPath();
+                    ctx.arc(0, -r * 0.65, r * 0.75, Math.PI, 0);
+                    ctx.stroke();
+                    roundRect(ctx, -r * 0.85, r * 0.95, r * 1.7, r * 1.15, 22);
+                    ctx.stroke();
+                    ctx.setLineDash([]);
+                }
+
+                drawRoleTag(0, r * 2.38, `🎨 ${slot.customName}`, '#a21caf', r);
+                ctx.restore();
+            }
+
+            // =====================================================================
+            // 8. 背景渲染（柔焦模糊＋人臉清晰）與聖誕節氣氛外框（含浮動鈴鐺、聖誕襪、署名）
+            // =====================================================================
+            // 跨載具通用柔焦模糊離屏畫布（解決 iPhone / iPad Safari 與部分手機瀏覽器不支援 ctx.filter 的問題）
+            const blurCanvasA = document.createElement('canvas');
+            const blurCtxA = blurCanvasA.getContext('2d');
+            const blurCanvasB = document.createElement('canvas');
+            const blurCtxB = blurCanvasB.getContext('2d');
+
+            function drawUniversalBlurredVideo(dx, dy, dw, dh) {
+                // 1) 第一次降採樣至小型離屏畫布 A（兼顧手機效能與柔焦感）
+                const wA = Math.max(32, Math.round(state.width / 12));
+                const hA = Math.max(32, Math.round(state.height / 12));
+                if (blurCanvasA.width !== wA || blurCanvasA.height !== hA) {
+                    blurCanvasA.width = wA;
+                    blurCanvasA.height = hA;
+                }
+                const rx = wA / state.width;
+                const ry = hA / state.height;
+
+                blurCtxA.save();
+                blurCtxA.imageSmoothingEnabled = true;
+                blurCtxA.imageSmoothingQuality = 'high';
+                blurCtxA.clearRect(0, 0, wA, hA);
+                blurCtxA.translate(wA, 0);
+                blurCtxA.scale(-1, 1);
+                blurCtxA.drawImage(video, dx * rx, dy * ry, dw * rx, dh * ry);
+                blurCtxA.restore();
+
+                // 2) 第二次降採樣與四向微偏移柔化，模擬自然散景高斯模糊
+                const wB = Math.max(24, Math.round(state.width / 18));
+                const hB = Math.max(24, Math.round(state.height / 18));
+                if (blurCanvasB.width !== wB || blurCanvasB.height !== hB) {
+                    blurCanvasB.width = wB;
+                    blurCanvasB.height = hB;
+                }
+                blurCtxB.save();
+                blurCtxB.imageSmoothingEnabled = true;
+                blurCtxB.imageSmoothingQuality = 'high';
+                blurCtxB.clearRect(0, 0, wB, hB);
+                blurCtxB.globalAlpha = 1;
+                blurCtxB.drawImage(blurCanvasA, 0, 0, wB, hB);
+                blurCtxB.globalAlpha = 0.28;
+                blurCtxB.drawImage(blurCanvasA, -1.2, 0, wB, hB);
+                blurCtxB.drawImage(blurCanvasA, 1.2, 0, wB, hB);
+                blurCtxB.drawImage(blurCanvasA, 0, -1.2, wB, hB);
+                blurCtxB.drawImage(blurCanvasA, 0, 1.2, wB, hB);
+                blurCtxB.restore();
+
+                // 3) 高品質插值放大繪回主畫布，微幅外擴避免四邊黑邊
+                ctx.save();
+                ctx.imageSmoothingEnabled = true;
+                ctx.imageSmoothingQuality = 'high';
+                const pad = 16;
+                ctx.drawImage(blurCanvasB, -pad, -pad, state.width + pad * 2, state.height + pad * 2);
+                ctx.restore();
+            }
+
+            function drawDemoBackground(timeSec) {
+                const grad = ctx.createRadialGradient(state.width * 0.5, state.height * 0.25, 30, state.width * 0.5, state.height * 0.5, state.width * 0.85);
+                grad.addColorStop(0, '#1e293b');
+                grad.addColorStop(0.6, '#0f172a');
+                grad.addColorStop(1, '#090d16');
+                ctx.fillStyle = grad;
+                ctx.fillRect(0, 0, state.width, state.height);
+
+                // 柔和散景光暈
+                const orbs = [
+                    [0.2, 0.35, 110, 'rgba(239, 68, 68, 0.14)'],
+                    [0.8, 0.30, 120, 'rgba(250, 204, 21, 0.13)'],
+                    [0.5, 0.75, 140, 'rgba(34, 197, 94, 0.13)']
+                ];
+                orbs.forEach(([ox, oy, or, col], i) => {
+                    ctx.beginPath();
+                    ctx.arc(ox * state.width + Math.sin(timeSec + i) * 14, oy * state.height, or, 0, Math.PI * 2);
+                    ctx.fillStyle = col;
+                    ctx.fill();
+                });
+            }
+
+            function drawCameraBackground() {
+                const vw = video.videoWidth || 1280;
+                const vh = video.videoHeight || 720;
+                const scale = Math.max(state.width / vw, state.height / vh);
+                const dw = vw * scale;
+                const dh = vh * scale;
+                const dx = (state.width - dw) / 2;
+                const dy = (state.height - dh) / 2;
+
+                // 1) 底層背景（若開啟背景模糊則使用全載具通用柔焦演算法）
+                if (state.bgBlurEnabled) {
+                    drawUniversalBlurredVideo(dx, dy, dw, dh);
+                } else {
+                    ctx.save();
+                    ctx.translate(state.width, 0);
+                    ctx.scale(-1, 1);
+                    ctx.drawImage(video, dx, dy, dw, dh);
+                    ctx.restore();
+                }
+
+                // 2) 若開啟背景模糊，將每位偵測到的主角人臉區域還原為清晰銳利
+                if (state.bgBlurEnabled && state.styleMode !== 'doodle') {
+                    const minSide = Math.min(state.width, state.height);
+                    for (let i = 0; i < state.groupCount; i++) {
+                        const slot = slots[i];
+                        if (!slot.active) continue;
+                        const cx = slot.x * state.width;
+                        const cy = slot.y * state.height;
+                        const r = slot.size * minSide * 0.56 * state.costumeScale;
+                        ctx.save();
+                        ctx.beginPath();
+                        // 稍微縮小清晰人像橢圓框，更貼合全臉並避免露出周圍背景
+                        ctx.ellipse(cx, cy, r * 0.88, r * 1.06, slot.roll, 0, Math.PI * 2);
+                        ctx.clip();
+                        ctx.translate(state.width, 0);
+                        ctx.scale(-1, 1);
+                        ctx.drawImage(video, dx, dy, dw, dh);
+                        ctx.restore();
+                    }
+                }
+            }
+
+            function drawFloatingBell(x, y, s, rot) {
+                ctx.save();
+                ctx.translate(x, y);
+                ctx.rotate(rot);
+                ctx.beginPath();
+                ctx.moveTo(-s * 0.85, s * 0.65);
+                ctx.quadraticCurveTo(-s * 0.72, -s * 0.65, 0, -s * 0.75);
+                ctx.quadraticCurveTo(s * 0.72, -s * 0.65, s * 0.85, s * 0.65);
+                ctx.closePath();
+                ctx.fillStyle = '#facc15';
+                ctx.fill();
+                ctx.strokeStyle = '#1e293b';
+                ctx.lineWidth = Math.max(2, s * 0.14);
+                ctx.stroke();
+                ctx.beginPath();
+                ctx.arc(0, s * 0.75, s * 0.24, 0, Math.PI * 2);
+                ctx.fillStyle = '#f59e0b';
+                ctx.fill();
+                ctx.stroke();
+                // 紅色蝴蝶結
+                ctx.fillStyle = '#ef4444';
+                ctx.beginPath();
+                ctx.ellipse(-s * 0.28, -s * 0.72, s * 0.26, s * 0.15, -0.3, 0, Math.PI * 2);
+                ctx.ellipse(s * 0.28, -s * 0.72, s * 0.26, s * 0.15, 0.3, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+                ctx.restore();
+            }
+
+            function drawFloatingStocking(x, y, s, rot) {
+                ctx.save();
+                ctx.translate(x, y);
+                ctx.rotate(rot);
+                ctx.fillStyle = '#dc2626';
+                ctx.strokeStyle = '#1e293b';
+                ctx.lineWidth = Math.max(2, s * 0.14);
+                ctx.beginPath();
+                ctx.moveTo(-s * 0.35, -s * 0.55);
+                ctx.lineTo(s * 0.35, -s * 0.55);
+                ctx.lineTo(s * 0.35, s * 0.35);
+                ctx.quadraticCurveTo(s * 0.35, s * 0.85, -s * 0.38, s * 0.85);
+                ctx.quadraticCurveTo(-s * 0.82, s * 0.82, -s * 0.75, s * 0.42);
+                ctx.quadraticCurveTo(-s * 0.68, s * 0.18, -s * 0.35, s * 0.20);
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+                // 白色襪口
+                roundRect(ctx, -s * 0.46, -s * 0.82, s * 0.92, s * 0.34, s * 0.12);
+                ctx.fillStyle = '#ffffff';
+                ctx.fill();
+                ctx.stroke();
+                ctx.restore();
+            }
+
+            function drawPhotoFrameOverlay(timeSec) {
+                const w = state.width;
+                const h = state.height;
+                const bw = Math.max(8, Math.min(12, w * 0.012));
+
+                // 1) 最外緣紅白拐杖糖斜紋相框（不遮擋主畫面）
+                ctx.save();
+                ctx.lineWidth = bw;
+                ctx.strokeStyle = '#ffffff';
+                ctx.strokeRect(bw / 2, bw / 2, w - bw, h - bw);
+                ctx.strokeStyle = '#dc2626';
+                ctx.setLineDash([18, 18]);
+                ctx.strokeRect(bw / 2, bw / 2, w - bw, h - bw);
+                ctx.setLineDash([]);
+                // 內側細金邊
+                ctx.strokeStyle = '#facc15';
+                ctx.lineWidth = 2.5;
+                ctx.strokeRect(bw + 1.5, bw + 1.5, w - (bw + 1.5) * 2, h - (bw + 1.5) * 2);
+
+                // 2) 頂部微光閃爍聖誕小燈串
+                const bulbColors = ['#ef4444', '#facc15', '#38bdf8', '#4ade80', '#f472b6'];
+                const bulbCount = Math.max(8, Math.floor(w / 72));
+                ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
+                ctx.lineWidth = 1.5;
+                ctx.beginPath();
+                for (let i = 0; i <= bulbCount; i++) {
+                    const bx = bw + 10 + ((w - (bw + 10) * 2) * i) / bulbCount;
+                    const by = bw + 10 + (i % 2 === 0 ? 0 : 7);
+                    if (i === 0) ctx.moveTo(bx, by);
+                    else ctx.lineTo(bx, by);
+                }
+                ctx.stroke();
+                for (let i = 0; i < bulbCount; i++) {
+                    const bx = bw + 26 + ((w - (bw + 26) * 2) * i) / Math.max(1, bulbCount - 1);
+                    const by = bw + 15 + (i % 2 === 0 ? 3 : 8);
+                    const glow = 0.55 + 0.45 * Math.sin(timeSec * 3.8 + i * 1.1);
+                    ctx.globalAlpha = glow;
+                    ctx.fillStyle = bulbColors[i % bulbColors.length];
+                    ctx.beginPath();
+                    ctx.arc(bx, by, 5, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+                ctx.globalAlpha = 1;
+
+                // 3) 四角冬青葉與紅果實
+                const hs = Math.max(7, Math.min(11, w * 0.012));
+                drawMiniHolly(bw + 14, bw + 14, hs);
+                drawMiniHolly(w - bw - 14, bw + 14, hs);
+                drawMiniHolly(bw + 14, h - bw - 14, hs);
+                drawMiniHolly(w - bw - 14, h - bw - 14, hs);
+
+                // 4) 頂部中央「Wenao 文澳國小」祝福大標題（手機直式自動兩行版）
+                const isNarrow = w < 520;
+                const bannerY = bw + 24;
+                let bannerW = 0;
+                let bannerH = 0;
+
+                if (isNarrow) {
+                    const f1 = Math.max(13, Math.min(16, w * 0.038));
+                    const f2 = Math.max(11, Math.min(14, w * 0.032));
+                    bannerW = Math.min(w - bw * 2 - 24, 340);
+                    bannerH = f1 + f2 + 22;
+                    roundRect(ctx, (w - bannerW) / 2, bannerY, bannerW, bannerH, 18);
+                    ctx.fillStyle = '#b91c1c';
+                    ctx.fill();
+                    ctx.strokeStyle = '#facc15';
+                    ctx.lineWidth = 3;
+                    ctx.stroke();
+
+                    ctx.fillStyle = '#ffffff';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.font = `900 ${f1}px Fredoka, "Noto Sans TC", sans-serif`;
+                    ctx.fillText('✨ Wenao 文澳國小 ✨', w / 2, bannerY + f1 * 0.78 + 4);
+                    ctx.font = `800 ${f2}px Fredoka, sans-serif`;
+                    ctx.fillStyle = '#fef08a';
+                    ctx.fillText('Merry Christmas & Happy New Year!', w / 2, bannerY + f1 + f2 * 0.95 + 6);
+                } else {
+                    const titleText = '✨ Wenao 文澳國小 • Merry Christmas & Happy New Year! ✨';
+                    const fontSize = Math.max(15, Math.min(22, w * 0.023));
+                    ctx.font = `900 ${fontSize}px Fredoka, "Noto Sans TC", sans-serif`;
+                    const tw = ctx.measureText(titleText).width;
+                    bannerW = Math.min(w - bw * 2 - 40, tw + 36);
+                    bannerH = fontSize + 18;
+                    roundRect(ctx, (w - bannerW) / 2, bannerY, bannerW, bannerH, bannerH / 2);
+                    ctx.fillStyle = '#b91c1c';
+                    ctx.fill();
+                    ctx.strokeStyle = '#facc15';
+                    ctx.lineWidth = 3.2;
+                    ctx.stroke();
+
+                    ctx.fillStyle = '#ffffff';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText(titleText, w / 2, bannerY + bannerH / 2 + 1);
+                }
+
+                // 5) 標題左右兩側浮動的聖誕襪與金色聖誕鈴鐺
+                const floatY1 = Math.sin(timeSec * 2.2) * 5;
+                const floatY2 = Math.cos(timeSec * 2.5) * 5;
+                const sway1 = Math.sin(timeSec * 2.8) * 0.16;
+                const sway2 = Math.cos(timeSec * 2.4) * 0.16;
+                const leftGap = (w - bannerW) / 2 - bw;
+
+                if (isNarrow) {
+                    const decY = bannerY + bannerH + 26;
+                    drawFloatingStocking(bw + 34, decY + floatY1, 16, sway1);
+                    drawFloatingBell(w - bw - 34, decY + floatY2, 16, sway2);
+                } else if (leftGap > 38) {
+                    const midY = bannerY + bannerH * 0.55;
+                    const decoS = Math.max(14, Math.min(20, leftGap * 0.22));
+                    drawFloatingStocking(bw + leftGap * 0.34, midY + floatY1, decoS, sway1);
+                    drawFloatingBell(bw + leftGap * 0.74, midY + floatY2, decoS, sway2);
+                    drawFloatingBell(w - bw - leftGap * 0.74, midY + floatY2, decoS, -sway2);
+                    drawFloatingStocking(w - bw - leftGap * 0.34, midY + floatY1, decoS, -sway1);
+                }
+
+                // 6) 左下角「📷 攝影師：文澳國小老師」與右下角高對比清晰「@Iris Creator」（同步印在下載圖檔）
+                const badgeFont = isNarrow ? 10.5 : Math.max(12, Math.min(14.5, w * 0.015));
+                ctx.font = `800 ${badgeFont}px Fredoka, "Noto Sans TC", sans-serif`;
+                const badgeH = badgeFont + 12;
+                const badgeY = h - bw - badgeH - 8;
+
+                // 左下角攝影師
+                const photoCredit = '📷 攝影師：文澳國小老師';
+                const leftW = ctx.measureText(photoCredit).width + 20;
+                roundRect(ctx, bw + 26, badgeY, leftW, badgeH, badgeH / 2);
+                ctx.fillStyle = 'rgba(15, 23, 42, 0.88)';
+                ctx.fill();
+                ctx.strokeStyle = '#facc15';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+                ctx.fillStyle = '#ffffff';
+                ctx.textAlign = 'left';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(photoCredit, bw + 36, badgeY + badgeH / 2 + 0.5);
+
+                // 右下角 @Iris Creator
+                const creatorText = '@Iris Creator';
+                const rightW = ctx.measureText(creatorText).width + 22;
+                const rightX = w - bw - 26 - rightW;
+                roundRect(ctx, rightX, badgeY, rightW, badgeH, badgeH / 2);
+                ctx.fillStyle = 'rgba(15, 23, 42, 0.92)';
+                ctx.fill();
+                ctx.strokeStyle = '#facc15';
+                ctx.lineWidth = 2.2;
+                ctx.stroke();
+                ctx.fillStyle = '#ffffff';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(creatorText, rightX + rightW / 2, badgeY + badgeH / 2 + 0.5);
+
+                ctx.restore();
+            }
+
+            // =====================================================================
+            // 9. 主動畫迴圈
+            // =====================================================================
+            function animate(ts) {
+                const dt = Math.min(0.05, (ts - state.lastTime) / 1000 || 0.016);
+                state.lastTime = ts;
+                const timeSec = ts / 1000;
+                state.boilFrame = Math.floor(timeSec * 8);
+
+                // 1) 更新臉部追蹤或模擬微動
+                if (state.mode === 'camera') {
+                    processCameraTracking();
+                } else {
+                    for (let i = 0; i < state.groupCount; i++) {
+                        const s = slots[i];
+                        if (state.draggingId !== i) {
+                            s.targetRoll = Math.sin(timeSec * 1.6 + i * 1.3) * 0.07;
+                        }
+                        s.mouthOpen = s.shoutTimer > 0 ? 0.55 : 0;
+                        s.blink = (Math.sin(timeSec * 0.9 + i * 2.1) > 0.97) ? 0.8 : 0;
+                    }
+                }
+
+                // 2) 平滑補間與彈簧慣性物理
+                const lerp = Math.min(1, dt * 11);
+                for (let i = 0; i < state.groupCount; i++) {
+                    const s = slots[i];
+                    const prevRoll = s.roll;
+                    s.x += (s.targetX - s.x) * lerp;
+                    s.y += (s.targetY - s.y) * lerp;
+                    s.size += (s.targetSize - s.size) * lerp;
+                    s.roll += (s.targetRoll - s.roll) * lerp;
+
+                    const rollVel = (s.roll - prevRoll) / Math.max(0.008, dt);
+                    const springForce = -s.springAngle * 28 - s.springVel * 5.2 - rollVel * 0.45;
+                    s.springVel += springForce * dt;
+                    s.springAngle += s.springVel * dt;
+                    s.springAngle = Math.max(-0.9, Math.min(0.9, s.springAngle));
+
+                    if (s.shoutTimer > 0) s.shoutTimer = Math.max(0, s.shoutTimer - dt);
+                }
+
+                // 3) 繪製背景（鏡頭柔焦或模擬夜空）
+                if (state.mode === 'camera' && video.readyState >= 2) {
+                    drawCameraBackground();
+                } else {
+                    drawDemoBackground(timeSec);
+                }
+
+                // 4) 繪製 1~5 位角色或空位邀請框
+                for (let i = 0; i < state.groupCount; i++) {
+                    const slot = slots[i];
+                    if (!slot.active) {
+                        if (state.mode === 'camera') drawInviteGuide(i);
+                        continue;
+                    }
+                    if (state.styleMode === 'draw') {
+                        drawCustomCharacter(slot);
+                    } else {
+                        const role = getRoleForSlot(i);
+                        if (role === 'santa') drawSanta(slot, timeSec);
+                        else if (role === 'tree') {
+                            if (state.styleMode === 'faceIn' && state.mode === 'camera') drawTreeFaceIn(slot, timeSec);
+                            else drawTree(slot, timeSec);
+                        } else if (role === 'reindeer') drawReindeer(slot, timeSec);
+                        else if (role === 'snowman') drawSnowman(slot, timeSec);
+                        else if (role === 'gift') drawGift(slot, timeSec);
+                    }
+                }
+
+                // 5) 繪製慢速柔和飄雪
+                if (state.snowEnabled) {
+                    ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+                    snowflakes.forEach((f) => {
+                        f.y += f.speedY * dt;
+                        f.x += (f.drift + Math.sin(timeSec * 0.9 + f.phase) * 0.008) * dt;
+                        if (f.y > 1.03) { f.y = -0.03; f.x = Math.random(); }
+                        if (f.x < -0.03) f.x = 1.03;
+                        if (f.x > 1.03) f.x = -0.03;
+                        ctx.beginPath();
+                        ctx.arc(f.x * state.width, f.y * state.height, f.r, 0, Math.PI * 2);
+                        ctx.fill();
+                    });
+                }
+
+                // 6) 繪製互動星光粒子
+                for (let i = sparkles.length - 1; i >= 0; i--) {
+                    const sp = sparkles[i];
+                    sp.life -= dt;
+                    if (sp.life <= 0) {
+                        sparkles.splice(i, 1);
+                        continue;
+                    }
+                    sp.x += sp.vx * dt;
+                    sp.y += sp.vy * dt;
+                    sp.vy += 180 * dt;
+                    ctx.save();
+                    ctx.globalAlpha = Math.max(0, sp.life / sp.maxLife);
+                    drawStar(sp.x, sp.y, sp.size, sp.size * 0.45, sp.color, '#ffffff', 1.2, i * 1.1);
+                    ctx.restore();
+                }
+
+                // 7) 疊加聖誕節氣氛外框、浮動裝飾與署名
+                drawPhotoFrameOverlay(timeSec);
+                requestAnimationFrame(animate);
+            }
+
+            // =====================================================================
+            // 10. 畫布自適應與滑鼠／觸控互動（拖曳角色＋點擊聽英文發音）
+            // =====================================================================
+            function resizeCanvas() {
+                const rect = stageWrapper.getBoundingClientRect();
+                const dpr = Math.min(window.devicePixelRatio || 1, 2);
+                state.width = Math.max(300, Math.round(rect.width));
+                state.height = Math.max(240, Math.round(rect.height));
+                canvas.width = Math.round(state.width * dpr);
+                canvas.height = Math.round(state.height * dpr);
+                ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            }
+
+            function getPointerNorm(evt) {
+                const rect = canvas.getBoundingClientRect();
+                const cx = evt.touches ? evt.touches[0].clientX : evt.clientX;
+                const cy = evt.touches ? evt.touches[0].clientY : evt.clientY;
+                return { x: (cx - rect.left) / rect.width, y: (cy - rect.top) / rect.height };
+            }
+
+            function handlePointerDown(evt) {
+                const pt = getPointerNorm(evt);
+                let hit = -1;
+                let bestD = 0.16;
+                for (let i = 0; i < state.groupCount; i++) {
+                    const s = slots[i];
+                    if (!s.active) continue;
+                    const d = Math.hypot(pt.x - s.x, pt.y - s.y);
+                    if (d < bestD) {
+                        bestD = d;
+                        hit = i;
+                    }
+                }
+                if (hit !== -1) {
+                    const s = slots[hit];
+                    const roleKey = getRoleForSlot(hit);
+                    const role = ROLES[roleKey] || ROLES.santa;
+                    s.shoutTimer = 1.5;
+                    playFestiveChime(roleKey);
+                    speakEnglish(state.styleMode === 'draw' ? s.customName : role.name);
+                    spawnSparkles(s.x * state.width, s.y * state.height, 10, role.color);
+                    if (state.mode === 'demo') {
+                        state.draggingId = hit;
+                        state.dragOffset = { x: s.x - pt.x, y: s.y - pt.y };
+                    }
+                }
+            }
+
+            function handlePointerMove(evt) {
+                if (state.draggingId === null || state.mode !== 'demo') return;
+                if (evt.cancelable) evt.preventDefault();
+                const pt = getPointerNorm(evt);
+                const s = slots[state.draggingId];
+                const nx = Math.max(0.08, Math.min(0.92, pt.x + state.dragOffset.x));
+                const ny = Math.max(0.20, Math.min(0.82, pt.y + state.dragOffset.y));
+                const vx = nx - s.targetX;
+                s.targetX = nx;
+                s.targetY = ny;
+                s.targetRoll = Math.max(-0.45, Math.min(0.45, vx * 4.5));
+            }
+
+            function handlePointerUp() {
+                state.draggingId = null;
+            }
+
+            canvas.addEventListener('mousedown', handlePointerDown);
+            window.addEventListener('mousemove', handlePointerMove);
+            window.addEventListener('mouseup', handlePointerUp);
+            canvas.addEventListener('touchstart', handlePointerDown, { passive: true });
+            window.addEventListener('touchmove', handlePointerMove, { passive: false });
+            window.addEventListener('touchend', handlePointerUp);
+
+            // =====================================================================
+            // 12. 3 秒倒數拍照與全載具通用下載 / 儲存相簿（JPG + PNG + Web Share）
+            // =====================================================================
+            const capturedPhoto = {
+                jpgBlob: null,
+                jpgUrl: null,
+                pngBlob: null,
+                pngUrl: null,
+                baseName: 'Wenao_Christmas_Photo'
+            };
+
+            function cleanupCapturedUrls() {
+                if (capturedPhoto.jpgUrl && capturedPhoto.jpgUrl.startsWith('blob:')) {
+                    URL.revokeObjectURL(capturedPhoto.jpgUrl);
+                }
+                if (capturedPhoto.pngUrl && capturedPhoto.pngUrl.startsWith('blob:')) {
+                    URL.revokeObjectURL(capturedPhoto.pngUrl);
+                }
+                capturedPhoto.jpgBlob = null;
+                capturedPhoto.jpgUrl = null;
+                capturedPhoto.pngBlob = null;
+                capturedPhoto.pngUrl = null;
+            }
+
+            function triggerFileDownload(url, filename) {
+                if (!url) return false;
+                try {
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = filename;
+                    a.rel = 'noopener';
+                    document.body.appendChild(a);
+                    a.click();
+                    document.body.removeChild(a);
+                    return true;
+                } catch (err) {
+                    console.warn('Direct download failed:', err);
+                    return false;
+                }
+            }
+
+            function downloadCapturedFormat(ext) {
+                if (ext === 'png') {
+                    if (capturedPhoto.pngUrl) {
+                        triggerFileDownload(capturedPhoto.pngUrl, `${capturedPhoto.baseName}.png`);
+                        showToast('🖼️ 已開始下載 PNG 原圖！');
+                    } else {
+                        const fallbackPng = canvas.toDataURL('image/png');
+                        triggerFileDownload(fallbackPng, `${capturedPhoto.baseName}.png`);
+                        showToast('🖼️ 已開始下載 PNG 原圖！');
+                    }
+                    return;
+                }
+                if (capturedPhoto.jpgUrl) {
+                    triggerFileDownload(capturedPhoto.jpgUrl, `${capturedPhoto.baseName}.jpg`);
+                    showToast('💾 已開始下載 JPG 紀念照！');
+                } else {
+                    const fallbackJpg = canvas.toDataURL('image/jpeg', 0.93);
+                    triggerFileDownload(fallbackJpg, `${capturedPhoto.baseName}.jpg`);
+                    showToast('💾 已開始下載 JPG 紀念照！');
+                }
+            }
+
+            async function shareOrSaveToGallery() {
+                try {
+                    const blob = capturedPhoto.jpgBlob;
+                    if (blob && navigator.share) {
+                        const file = new File([blob], `${capturedPhoto.baseName}.jpg`, { type: 'image/jpeg' });
+                        if (!navigator.canShare || navigator.canShare({ files: [file] })) {
+                            await navigator.share({
+                                files: [file],
+                                title: 'Wenao 文澳國小耶誕紀念照',
+                                text: 'Merry Christmas & Happy New Year! ✨'
+                            });
+                            showToast('✅ 已開啟系統儲存 / 分享選單！');
+                            return;
+                        }
+                    }
+                } catch (err) {
+                    if (err && err.name === 'AbortError') return;
+                    console.warn('Web Share fallback:', err);
+                }
+                // 電腦版或不支援 Web Share 時自動改為直接下載 JPG
+                downloadCapturedFormat('jpg');
+            }
+
+            function startCountdownPhoto() {
+                if (state.isCountingDown) return;
+                state.isCountingDown = true;
+                let count = 3;
+                countdownOverlay.classList.remove('hidden');
+                const tick = () => {
+                    countdownNum.textContent = String(count);
+                    countdownNum.classList.remove('count-pop');
+                    void countdownNum.offsetWidth;
+                    countdownNum.classList.add('count-pop');
+                    playFestiveChime('tree');
+                    if (count > 1) {
+                        count--;
+                        setTimeout(tick, 900);
+                    } else {
+                        setTimeout(() => {
+                            countdownOverlay.classList.add('hidden');
+                            takeSnapshot();
+                            state.isCountingDown = false;
+                        }, 900);
+                    }
+                };
+                tick();
+            }
+
+            function takeSnapshot() {
+                playShutterSound();
+                flashOverlay.classList.remove('flash-active');
+                void flashOverlay.offsetWidth;
+                flashOverlay.classList.add('flash-active');
+                cleanupCapturedUrls();
+
+                const now = new Date();
+                const pad = (n) => String(n).padStart(2, '0');
+                capturedPhoto.baseName = `Wenao_Christmas_${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}_${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`;
+
+                try {
+                    // 1) 優先產生輕量且全載具相容的 JPG Blob
+                    if (canvas.toBlob) {
+                        canvas.toBlob((jpgBlob) => {
+                            if (jpgBlob) {
+                                capturedPhoto.jpgBlob = jpgBlob;
+                                capturedPhoto.jpgUrl = URL.createObjectURL(jpgBlob);
+                                capturedImg.src = capturedPhoto.jpgUrl;
+                                photoModal.classList.remove('hidden');
+                                // 拍照後立即自動觸發 JPG 下載
+                                triggerFileDownload(capturedPhoto.jpgUrl, `${capturedPhoto.baseName}.jpg`);
+                                showToast('📸 拍照完成！已自動下載 JPG（手機可點「存到相簿」或長按照片）', 3600);
+                            } else {
+                                const fallbackUrl = canvas.toDataURL('image/jpeg', 0.93);
+                                capturedPhoto.jpgUrl = fallbackUrl;
+                                capturedImg.src = fallbackUrl;
+                                photoModal.classList.remove('hidden');
+                                triggerFileDownload(fallbackUrl, `${capturedPhoto.baseName}.jpg`);
+                            }
+                        }, 'image/jpeg', 0.93);
+
+                        // 2) 背景同步準備 PNG 原圖 Blob 供需要時下載
+                        canvas.toBlob((pngBlob) => {
+                            if (pngBlob) {
+                                capturedPhoto.pngBlob = pngBlob;
+                                capturedPhoto.pngUrl = URL.createObjectURL(pngBlob);
+                            }
+                        }, 'image/png');
+                    } else {
+                        const fallbackUrl = canvas.toDataURL('image/jpeg', 0.93);
+                        capturedPhoto.jpgUrl = fallbackUrl;
+                        capturedImg.src = fallbackUrl;
+                        photoModal.classList.remove('hidden');
+                        triggerFileDownload(fallbackUrl, `${capturedPhoto.baseName}.jpg`);
+                    }
+                } catch (err) {
+                    showToast('⚠️ 無法產生截圖，請確認瀏覽器權限');
+                }
+            }
+
+            // =====================================================================
+            // 13. DIY 自由手繪角色工作室邏輯（5 款英文基本樣態底圖）
+            // =====================================================================
+            const DRAW_COLORS = ['#ef4444', '#22c55e', '#facc15', '#38bdf8', '#f472b6', '#a855f7', '#b45309', '#f97316', '#ffffff', '#1e293b'];
+            const drawState = {
+                slotIdx: 0,
+                color: '#22c55e',
+                size: 10,
+                eraser: false,
+                drawing: false,
+                history: []
+            };
+
+            function saveDrawHistory() {
+                if (drawState.history.length > 20) drawState.history.shift();
+                drawState.history.push(drawCanvas.toDataURL());
+            }
+
+            function renderDrawSlotSelector() {
+                drawSlotSelector.innerHTML = '';
+                for (let i = 0; i < state.groupCount; i++) {
+                    const b = document.createElement('button');
+                    b.type = 'button';
+                    const active = drawState.slotIdx === i;
+                    b.className = active
+                        ? 'px-2.5 py-1 rounded-xl bg-fuchsia-500 text-white font-black'
+                        : 'px-2.5 py-1 rounded-xl bg-slate-900 text-slate-300 hover:bg-slate-700 font-bold';
+                    b.textContent = `#${i + 1}`;
+                    b.addEventListener('click', () => {
+                        drawState.slotIdx = i;
+                        customRoleNameInput.value = slots[i].customName;
+                        chkKeepFaceClear.checked = slots[i].keepFaceClear;
+                        drawCtx.clearRect(0, 0, 400, 400);
+                        if (slots[i].customImg) drawCtx.drawImage(slots[i].customImg, 0, 0, 400, 400);
+                        drawState.history = [];
+                        saveDrawHistory();
+                        renderDrawSlotSelector();
+                    });
+                    drawSlotSelector.appendChild(b);
+                }
+            }
+
+            function renderColorPalette() {
+                colorPalette.innerHTML = '';
+                DRAW_COLORS.forEach((col) => {
+                    const b = document.createElement('button');
+                    b.type = 'button';
+                    b.style.backgroundColor = col;
+                    const active = !drawState.eraser && drawState.color === col;
+                    b.className = active
+                        ? 'w-6 h-6 rounded-full ring-2 ring-amber-300 ring-offset-2 ring-offset-slate-900 scale-110 transition'
+                        : 'w-6 h-6 rounded-full border border-slate-600 hover:scale-110 transition';
+                    b.addEventListener('click', () => {
+                        drawState.color = col;
+                        drawState.eraser = false;
+                        btnEraser.classList.remove('bg-amber-400', 'text-slate-950');
+                        btnEraser.classList.add('bg-slate-700', 'text-white');
+                        renderColorPalette();
+                    });
+                    colorPalette.appendChild(b);
+                });
+            }
+
+            function getDrawPt(evt) {
+                const rect = drawCanvas.getBoundingClientRect();
+                const cx = evt.touches ? evt.touches[0].clientX : evt.clientX;
+                const cy = evt.touches ? evt.touches[0].clientY : evt.clientY;
+                return {
+                    x: ((cx - rect.left) / rect.width) * 400,
+                    y: ((cy - rect.top) / rect.height) * 400
+                };
+            }
+
+            function startDrawStroke(evt) {
+                if (evt.cancelable) evt.preventDefault();
+                drawState.drawing = true;
+                const pt = getDrawPt(evt);
+                drawCtx.save();
+                drawCtx.lineCap = 'round';
+                drawCtx.lineJoin = 'round';
+                drawCtx.lineWidth = drawState.size;
+                drawCtx.globalCompositeOperation = drawState.eraser ? 'destination-out' : 'source-over';
+                drawCtx.strokeStyle = drawState.color;
+                drawCtx.beginPath();
+                drawCtx.moveTo(pt.x, pt.y);
+                drawCtx.lineTo(pt.x + 0.1, pt.y + 0.1);
+                drawCtx.stroke();
+            }
+
+            function moveDrawStroke(evt) {
+                if (!drawState.drawing) return;
+                if (evt.cancelable) evt.preventDefault();
+                const pt = getDrawPt(evt);
+                drawCtx.lineTo(pt.x, pt.y);
+                drawCtx.stroke();
+            }
+
+            function endDrawStroke() {
+                if (!drawState.drawing) return;
+                drawState.drawing = false;
+                drawCtx.restore();
+                saveDrawHistory();
+            }
+
+            drawCanvas.addEventListener('mousedown', startDrawStroke);
+            drawCanvas.addEventListener('mousemove', moveDrawStroke);
+            window.addEventListener('mouseup', endDrawStroke);
+            drawCanvas.addEventListener('touchstart', startDrawStroke, { passive: false });
+            drawCanvas.addEventListener('touchmove', moveDrawStroke, { passive: false });
+            window.addEventListener('touchend', endDrawStroke);
+
+            // 套用 5 款英文基本樣態底圖（全部精準避開中央臉部對齊區 200,185）
+            function stampBasicTemplate(type) {
+                drawCtx.clearRect(0, 0, 400, 400);
+                drawCtx.save();
+                drawCtx.strokeStyle = '#ffffff';
+                drawCtx.lineWidth = 6;
+                drawCtx.lineCap = 'round';
+                drawCtx.lineJoin = 'round';
+
+                const nameMap = {
+                    tree: 'Christmas Tree',
+                    santa: 'Santa Claus',
+                    snowman: 'Snowman',
+                    reindeer: 'Reindeer',
+                    gift: 'Gift'
+                };
+                customRoleNameInput.value = nameMap[type] || 'My Character';
+                speakEnglish(customRoleNameInput.value);
+
+                if (type === 'tree') {
+                    // 寬版三層聖誕樹外框（精準包圍臉部外側）
+                    drawCtx.strokeStyle = '#4ade80';
+                    drawCtx.beginPath();
+                    drawCtx.moveTo(200, 32);
+                    drawCtx.lineTo(106, 128); drawCtx.lineTo(138, 128);
+                    drawCtx.lineTo(74, 242); drawCtx.lineTo(116, 242);
+                    drawCtx.lineTo(48, 352); drawCtx.lineTo(352, 352);
+                    drawCtx.lineTo(284, 242); drawCtx.lineTo(326, 242);
+                    drawCtx.lineTo(262, 128); drawCtx.lineTo(294, 128);
+                    drawCtx.closePath();
+                    drawCtx.stroke();
+                    // 樹頂星星
+                    drawCtx.strokeStyle = '#facc15';
+                    drawCtx.beginPath();
+                    drawCtx.arc(200, 26, 16, 0, Math.PI * 2);
+                    drawCtx.stroke();
+                    // 樹幹
+                    drawCtx.strokeStyle = '#b45309';
+                    drawCtx.strokeRect(172, 352, 56, 36);
+                } else if (type === 'santa') {
+                    // 聖誕帽＋白帽沿＋領圍鬍＋紅外套輪廓
+                    drawCtx.strokeStyle = '#f87171';
+                    drawCtx.beginPath();
+                    drawCtx.moveTo(118, 96);
+                    drawCtx.quadraticCurveTo(190, 12, 294, 62);
+                    drawCtx.lineTo(282, 96);
+                    drawCtx.closePath();
+                    drawCtx.stroke();
+                    drawCtx.strokeStyle = '#ffffff';
+                    drawCtx.strokeRect(110, 88, 180, 24);
+                    drawCtx.beginPath(); drawCtx.arc(304, 64, 16, 0, Math.PI * 2); drawCtx.stroke();
+                    // 下巴鬍子與身體
+                    drawCtx.beginPath();
+                    drawCtx.arc(200, 286, 56, 0, Math.PI);
+                    drawCtx.stroke();
+                    drawCtx.strokeStyle = '#f87171';
+                    drawCtx.strokeRect(116, 286, 168, 96);
+                } else if (type === 'snowman') {
+                    // 高禮帽＋圍巾＋圓身體
+                    drawCtx.strokeStyle = '#cbd5e1';
+                    drawCtx.strokeRect(142, 24, 116, 68);
+                    drawCtx.strokeRect(108, 90, 184, 16);
+                    drawCtx.strokeStyle = '#f87171';
+                    drawCtx.strokeRect(132, 274, 136, 24);
+                    drawCtx.strokeStyle = '#ffffff';
+                    drawCtx.beginPath();
+                    drawCtx.ellipse(200, 340, 88, 48, 0, 0, Math.PI * 2);
+                    drawCtx.stroke();
+                } else if (type === 'reindeer') {
+                    // 分岔鹿角＋耳朵＋身體項圈
+                    drawCtx.strokeStyle = '#f59e0b';
+                    [-1, 1].forEach((d) => {
+                        drawCtx.beginPath();
+                        drawCtx.moveTo(200 + d * 42, 100);
+                        drawCtx.lineTo(200 + d * 88, 28);
+                        drawCtx.moveTo(200 + d * 64, 64);
+                        drawCtx.lineTo(200 + d * 42, 34);
+                        drawCtx.moveTo(200 + d * 74, 52);
+                        drawCtx.lineTo(200 + d * 116, 48);
+                        drawCtx.stroke();
+                        drawCtx.beginPath();
+                        drawCtx.ellipse(200 + d * 102, 152, 28, 14, d * 0.3, 0, Math.PI * 2);
+                        drawCtx.stroke();
+                    });
+                    drawCtx.strokeStyle = '#f87171';
+                    drawCtx.strokeRect(132, 278, 136, 20);
+                    drawCtx.strokeStyle = '#f59e0b';
+                    drawCtx.beginPath();
+                    drawCtx.ellipse(200, 340, 82, 46, 0, 0, Math.PI * 2);
+                    drawCtx.stroke();
+                } else if (type === 'gift') {
+                    // 盒蓋大蝴蝶結＋禮物盒身
+                    drawCtx.strokeStyle = '#f472b6';
+                    drawCtx.strokeRect(104, 78, 192, 26);
+                    drawCtx.strokeRect(108, 280, 184, 102);
+                    drawCtx.strokeStyle = '#facc15';
+                    drawCtx.beginPath();
+                    drawCtx.ellipse(166, 56, 36, 20, -0.3, 0, Math.PI * 2);
+                    drawCtx.ellipse(234, 56, 36, 20, 0.3, 0, Math.PI * 2);
+                    drawCtx.stroke();
+                    drawCtx.strokeRect(184, 280, 32, 102);
+                }
+
+                drawCtx.restore();
+                saveDrawHistory();
+                showToast(`✨ 已套用 ${customRoleNameInput.value} 底圖，快來自由彩繪吧！`);
+            }
+
+            // =====================================================================
+            // 14. 綁定所有按鈕事件
+            // =====================================================================
+            deviceButtons.forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    setDeviceMode(btn.dataset.device, true);
+                    showToast(`📐 已切換至「${btn.textContent.trim()}」互動相框比例`);
+                });
+            });
+
+            btnCamera.addEventListener('click', () => {
+                if (state.mode === 'camera') switchToDemo();
+                else startCamera();
+            });
+
+            btnDemo.addEventListener('click', () => {
+                switchToDemo();
+                showToast('🎭 已切換至模擬體驗，可拖曳或點擊角色');
+            });
+
+            btnRotateRoles.addEventListener('click', () => {
+                const activeCount = state.groupCount;
+                if (activeCount === 1) {
+                    const nextIdx = (ROLE_KEYS.indexOf(state.roles[0]) + 1) % ROLE_KEYS.length;
+                    state.roles[0] = ROLE_KEYS[nextIdx];
+                } else {
+                    const first = state.roles[0];
+                    for (let i = 0; i < activeCount - 1; i++) state.roles[i] = state.roles[i + 1];
+                    state.roles[activeCount - 1] = first;
+                }
+                renderRoleCards();
+                playFestiveChime(state.roles[0]);
+                speakEnglish(ROLES[state.roles[0]].name);
+            });
+
+            btnStyleMode.addEventListener('click', () => {
+                const order = ['faceIn', 'doodle', 'draw'];
+                const nextIdx = (order.indexOf(state.styleMode) + 1) % order.length;
+                state.styleMode = order[nextIdx];
+                updateStyleModeUI();
+                showToast(`✨ 已切換為「${btnStyleLabel.textContent.replace('模式：', '')}」`);
+            });
+
+            btnSnap.addEventListener('click', startCountdownPhoto);
+            btnClosePhoto.addEventListener('click', () => photoModal.classList.add('hidden'));
+            btnRetake.addEventListener('click', () => {
+                photoModal.classList.add('hidden');
+                startCountdownPhoto();
+            });
+            btnSharePhoto.addEventListener('click', shareOrSaveToGallery);
+            btnDownloadJpg.addEventListener('click', () => downloadCapturedFormat('jpg'));
+            btnDownloadPng.addEventListener('click', () => downloadCapturedFormat('png'));
+
+            groupButtons.forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    state.groupCount = Number(btn.dataset.count);
+                    updateGroupCountUI();
+                    if (state.mode === 'camera') {
+                        statusText.textContent = state.groupCount === 1
+                            ? '鏡頭互動中：AI 單人臉部追蹤已啟用'
+                            : `鏡頭互動中：AI 最多 ${state.groupCount} 人臉部追蹤已啟用`;
+                    }
+                });
+            });
+
+            btnBgBlur.addEventListener('click', () => {
+                state.bgBlurEnabled = !state.bgBlurEnabled;
+                btnBgBlurLabel.textContent = state.bgBlurEnabled ? '背景模糊：開啟' : '背景模糊：關閉';
+                btnBgBlur.className = state.bgBlurEnabled
+                    ? 'px-3 py-1.5 rounded-xl bg-sky-600/90 hover:bg-sky-500 text-white font-bold text-xs flex items-center gap-1'
+                    : 'px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-xs flex items-center gap-1 border border-slate-700';
+                showToast(state.bgBlurEnabled ? '🌫️ 背景柔焦模糊已開啟（全載具適用）' : '🌫️ 背景柔焦模糊已關閉');
+            });
+
+            btnSnow.addEventListener('click', () => {
+                state.snowEnabled = !state.snowEnabled;
+                btnSnowLabel.textContent = state.snowEnabled ? '飄雪：開啟' : '飄雪：關閉';
+            });
+
+            btnSound.addEventListener('click', () => {
+                state.soundEnabled = !state.soundEnabled;
+                btnSoundLabel.textContent = state.soundEnabled ? '語音音效：開啟' : '語音音效：靜音';
+                if (!state.soundEnabled && 'speechSynthesis' in window) {
+                    window.speechSynthesis.cancel();
+                }
+            });
+
+            scaleSlider.addEventListener('input', (e) => {
+                state.costumeScale = parseFloat(e.target.value) || 1.0;
+            });
+
+            // 5 首聖誕歌按鈕與音樂盒播放切換
+            songButtons.forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    startMusicBox(btn.dataset.song);
+                });
+            });
+            btnMusicToggle.addEventListener('click', () => {
+                if (musicState.isPlaying) stopMusicBox();
+                else startMusicBox(musicState.currentSong);
+            });
+
+            // 自訂音檔上傳與播放
+            customAudioInput.addEventListener('change', (e) => {
+                const file = e.target.files && e.target.files[0];
+                if (!file) return;
+                if (musicState.customUrl) URL.revokeObjectURL(musicState.customUrl);
+                musicState.customUrl = URL.createObjectURL(file);
+                customAudioPlayer.src = musicState.customUrl;
+                customAudioName.textContent = file.name;
+                stopMusicBox();
+                customAudioPlayer.play().then(() => {
+                    musicState.customPlaying = true;
+                    updateCustomAudioUI();
+                    showToast(`🎧 正在播放自訂音樂：${file.name}`);
+                }).catch(() => {
+                    musicState.customPlaying = false;
+                    updateCustomAudioUI();
+                });
+            });
+
+            btnCustomAudioToggle.addEventListener('click', () => {
+                if (!musicState.customUrl) return;
+                if (musicState.customPlaying) {
+                    stopCustomAudio();
+                } else {
+                    stopMusicBox();
+                    customAudioPlayer.play().then(() => {
+                        musicState.customPlaying = true;
+                        updateCustomAudioUI();
+                    }).catch(() => {});
+                }
+            });
+
+            // DIY 手繪工作室事件
+            btnOpenDraw.addEventListener('click', () => {
+                drawState.slotIdx = Math.min(drawState.slotIdx, state.groupCount - 1);
+                customRoleNameInput.value = slots[drawState.slotIdx].customName;
+                chkKeepFaceClear.checked = slots[drawState.slotIdx].keepFaceClear;
+                drawCtx.clearRect(0, 0, 400, 400);
+                if (slots[drawState.slotIdx].customImg) {
+                    drawCtx.drawImage(slots[drawState.slotIdx].customImg, 0, 0, 400, 400);
+                }
+                drawState.history = [];
+                saveDrawHistory();
+                renderDrawSlotSelector();
+                renderColorPalette();
+                drawModal.classList.remove('hidden');
+            });
+            btnCloseDraw.addEventListener('click', () => drawModal.classList.add('hidden'));
+            chkShowGuide.addEventListener('change', () => {
+                drawFaceGuide.style.opacity = chkShowGuide.checked ? '1' : '0';
+            });
+            brushSizeSlider.addEventListener('input', (e) => {
+                drawState.size = Number(e.target.value) || 10;
+            });
+            btnEraser.addEventListener('click', () => {
+                drawState.eraser = !drawState.eraser;
+                btnEraser.className = drawState.eraser
+                    ? 'px-2 py-1 rounded-lg bg-amber-400 text-slate-950 font-black'
+                    : 'px-2 py-1 rounded-lg bg-slate-700 hover:bg-slate-600 text-white font-bold';
+                renderColorPalette();
+            });
+            btnUndoDraw.addEventListener('click', () => {
+                if (drawState.history.length <= 1) return;
+                drawState.history.pop();
+                const prevUrl = drawState.history[drawState.history.length - 1];
+                const img = new Image();
+                img.onload = () => {
+                    drawCtx.clearRect(0, 0, 400, 400);
+                    drawCtx.drawImage(img, 0, 0, 400, 400);
+                };
+                img.src = prevUrl;
+            });
+            btnClearDraw.addEventListener('click', () => {
+                drawCtx.clearRect(0, 0, 400, 400);
+                saveDrawHistory();
+            });
+            tplButtons.forEach((btn) => {
+                btn.addEventListener('click', () => stampBasicTemplate(btn.dataset.tpl));
+            });
+            btnTestCustomSpeak.addEventListener('click', () => {
+                speakEnglish(customRoleNameInput.value.trim() || 'My Character');
+            });
+            btnApplyDraw.addEventListener('click', () => {
+                const idx = drawState.slotIdx;
+                const img = new Image();
+                img.onload = () => {
+                    slots[idx].customImg = img;
+                    slots[idx].customName = customRoleNameInput.value.trim() || `My Character ${idx + 1}`;
+                    slots[idx].keepFaceClear = chkKeepFaceClear.checked;
+                    state.styleMode = 'draw';
+                    updateStyleModeUI();
+                    drawModal.classList.add('hidden');
+                    speakEnglish(slots[idx].customName);
+                    showToast(`🎨 已將「${slots[idx].customName}」套用到 #${idx + 1} 主角！`);
+                };
+                img.src = drawCanvas.toDataURL('image/png');
+            });
+
+            // =====================================================================
+            // 15. 啟動初始化（自動偵測載具寬度）
+            // =====================================================================
+            const initW = window.innerWidth;
+            const autoDevice = initW < 640 ? 'mobile' : (initW < 1024 ? 'tablet' : 'desktop');
+            setDeviceMode(autoDevice, false);
+            updateGroupCountUI();
+            updateStyleModeUI();
+            updateMusicUI();
+            updateCustomAudioUI();
+
+            window.addEventListener('resize', resizeCanvas);
+            resizeCanvas();
+            requestAnimationFrame(animate);
+        });
+    </script>
+</body>
+</html>
